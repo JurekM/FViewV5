@@ -1,0 +1,32 @@
+// fviewcli.rc -- the version resource, so the signed executable says what it is.
+#include <windows.h>
+#include "fview_version.h"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     FVIEW_VERSION_MAJOR, FVIEW_VERSION_MINOR, FVIEW_VERSION_PATCH, 0
+PRODUCTVERSION  FVIEW_VERSION_MAJOR, FVIEW_VERSION_MINOR, FVIEW_VERSION_PATCH, 0
+FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+FILEFLAGS       0x0L
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      FVIEW_COMPANY
+            VALUE "FileDescription",  "FView command-line formatter"
+            VALUE "FileVersion",      FVIEW_VERSION_STRING4
+            VALUE "InternalName",     "fviewcli"
+            VALUE "LegalCopyright",   FVIEW_COPYRIGHT
+            VALUE "OriginalFilename", "fviewcli.exe"
+            VALUE "ProductName",      FVIEW_PRODUCT
+            VALUE "ProductVersion",   FVIEW_VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

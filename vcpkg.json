@@ -1,0 +1,12 @@
+{
+  "name": "fview",
+  "version": "5.0.0",
+  "builtin-baseline": "903956eff7cb94774a9e805ff573c000afc43e3e",
+  "dependencies": [
+    "curl",
+    "gtest",
+    "nlohmann-json",
+    "wil",
+    "spdlog"
+  ]
+}

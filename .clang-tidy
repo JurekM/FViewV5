@@ -1,0 +1,167 @@
+---
+# FViewV5 clang-tidy configuration
+# Based on established code style rules
+
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  cppcoreguidelines-*,
+  hicpp-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -bugprone-easily-swappable-parameters,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-avoid-c-arrays,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -hicpp-avoid-c-arrays,
+  -hicpp-avoid-magic-numbers,
+  -misc-include-cleaner,
+  -misc-non-private-member-variables-in-classes,
+  -modernize-avoid-c-arrays,
+  -modernize-use-trailing-return-type,
+  -readability-avoid-nested-conditional-operator,
+  -readability-magic-numbers,
+  -readability-redundant-member-init,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -readability-math-missing-parentheses,
+  -performance-enum-size,
+  -cert-err58-cpp
+
+# Three checks disabled as taste or context the tool cannot see:
+#
+#   readability-math-missing-parentheses wants '1 + (idx * 2)'. Multiplication binding
+#   tighter than addition is not knowledge anyone lacks, and the parentheses cost more
+#   in noise than they return in clarity.
+#
+#   performance-enum-size wants ': uint8_t' on every enum. It pays off when enums are
+#   stored in bulk; ours are passed in registers and held one at a time, so it buys
+#   padding-sized savings on objects that are never arrayed.
+#
+#   cert-err58-cpp warns that a namespace-scope object's constructor may throw before
+#   main(). True, and irrelevant for the test-file string constants that trigger it --
+#   a throw there kills the test binary at startup, loudly, which is the correct outcome.
+#
+# cppcoreguidelines-pro-bounds-constant-array-index is unsatisfiable here, not merely
+# noisy. Its rule is literally "do not use array subscript when the index is not an
+# integer constant expression": it does no flow analysis, so a clamped index, a loop
+# counter bounded by the container's own size(), and a nibble already masked to & 0x0F
+# are all flagged identically. Only a compile-time constant index or gsl::at() satisfies
+# it, and gsl::at means a throwing bounds check per access on the render path.
+#
+# Measured before deciding (godbolt, -O2): the clamp in elementIndex()
+# compiles to a CMOV with no branch, while .at() must branch because it throws.
+#
+# The safety the check is reaching for is provided in the code instead: every
+# enum-derived subscript goes through elementIndex(), which asserts in debug and clamps
+# in release. The remaining subscripts are loop counters and masked nibbles with no cast
+# to abuse.
+
+# readability-redundant-member-init is disabled deliberately, not for convenience.
+# This project's rule is: every member carries an initializer, always -- including the
+# ones where the default constructor would run anyway. That makes a member WITHOUT an
+# initializer unambiguously a defect, and greppable. Obeying the check would delete the
+# redundant half and leave a reader needing to know whether each type is a class type
+# before they could tell a mistake from a convention.
+#
+# cppcoreguidelines-pro-type-member-init stays enabled and enforces the same rule from
+# the other side: it catches scalar members left uninitialized. The two checks pull in
+# opposite directions; this is the one we keep.
+
+WarningsAsErrors: ''
+
+CheckOptions:
+  # camelBack, not lower_case: 'lower_case' means snake_case, which appears nowhere in
+  # this codebase. camelBack accepts the single lowercase words we actually use (fview,
+  # style, detail, optionNames) and asks for camelCase if a namespace ever needs two.
+  # 'if (pointer)' is idiomatic C++ and reads better than 'if (pointer != nullptr)'.
+  # The check keeps its value without it: the integer cases
+  # are the majority and the ones where borrowed truthiness actually hides meaning
+  # ('if (charMax)' means "is this count nonzero", and should say so).
+  - key: readability-implicit-bool-conversion.AllowPointerConditions
+    value: 'true'
+  - key: readability-identifier-naming.NamespaceCase
+    value: camelBack
+  - key: readability-identifier-naming.ClassCase
+    value: CamelCase
+  - key: readability-identifier-naming.StructCase
+    value: CamelCase
+  - key: readability-identifier-naming.FunctionCase
+    value: camelBack
+  - key: readability-identifier-naming.MethodCase
+    value: camelBack
+  - key: readability-identifier-naming.VariableCase
+    value: camelBack
+  - key: readability-identifier-naming.ParameterCase
+    value: camelBack
+  - key: readability-identifier-naming.MemberCase
+    value: camelBack
+  - key: readability-identifier-naming.PrivateMemberPrefix
+    value: '_'
+  - key: readability-identifier-naming.ProtectedMemberPrefix
+    value: '_'
+  - key: readability-identifier-naming.GlobalConstantCase
+    value: UPPER_CASE
+  - key: readability-identifier-naming.StaticConstantCase
+    value: UPPER_CASE
+  # Without this, a function-local 'constexpr float GREY_SHIFT{0.30F}' falls through to
+  # VariableCase and is told to become greyShift -- against the project style, which names
+  # constants UPPER_CASE regardless of scope. The rule was incomplete, not the code.
+  - key: readability-identifier-naming.ConstexprVariableCase
+    value: UPPER_CASE
+  # Names fixed by an external contract, which renaming would break outright:
+  # to_json/from_json are nlohmann's ADL serialization protocol, and the five
+  # iterator typedefs are what std::iterator_traits looks for. 'json' mirrors the
+  # library's own spelling of the type it aliases.
+  - key: readability-identifier-naming.FunctionIgnoredRegexp
+    value: '(to|from)_json'
+  - key: readability-identifier-naming.TypeAliasIgnoredRegexp
+    value: 'iterator_category|value_type|difference_type|pointer|reference|json'
+  # NOT LocalConstantCase: that covers every `const` local, so UPPER_CASE there would
+  # demand SHOUTING for `const auto result{...}` -- 744 of them. The style's "constants"
+  # means named compile-time constants, not every immutable local.
+  - key: readability-identifier-naming.LocalConstantCase
+    value: camelBack
+  - key: readability-identifier-naming.EnumCase
+    value: CamelCase
+  - key: readability-identifier-naming.EnumConstantCase
+    value: CamelCase
+  - key: readability-identifier-naming.TypedefCase
+    value: CamelCase
+  - key: readability-identifier-naming.TypeAliasCase
+    value: CamelCase
+  - key: readability-identifier-naming.MacroDefinitionCase
+    value: UPPER_CASE
+  - key: readability-identifier-naming.TemplateParameterCase
+    value: CamelCase
+  - key: readability-braces-around-statements.ShortStatementLines
+    value: '0'
+  - key: readability-function-cognitive-complexity.Threshold
+    value: '75'
+  - key: readability-function-size.LineThreshold
+    value: '500'
+  - key: modernize-use-auto.MinTypeNameLength
+    value: '5'
+  - key: modernize-loop-convert.MaxCopySize
+    value: '16'
+  - key: modernize-loop-convert.MinConfidence
+    value: reasonable
+  - key: modernize-use-nullptr.NullMacros
+    value: 'NULL'
+  - key: cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor
+    value: 'true'
+  - key: cppcoreguidelines-special-member-functions.AllowMissingMoveFunctions
+    value: 'true'
+  - key: performance-for-range-copy.WarnOnAllAutoCopies
+    value: 'true'
+  - key: performance-inefficient-vector-operation.EnableProto
+    value: 'false'
+
+HeaderFilterRegex: '.*\.(h|hpp)$'
+
+FormatStyle: none

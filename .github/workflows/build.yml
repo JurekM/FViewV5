@@ -1,0 +1,70 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [windows-release, windows-debug]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and test
+        shell: cmd
+        run: |
+          set "VCPKG_ROOT=%VCPKG_INSTALLATION_ROOT%"
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          cmake --preset ${{ matrix.preset }}
+          if errorlevel 1 exit /b 1
+          cmake --build --preset ${{ matrix.preset }}
+          if errorlevel 1 exit /b 1
+          ctest --preset ${{ matrix.preset }}
+          if errorlevel 1 exit /b 1
+      - name: Upload test logs on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-logs-${{ matrix.preset }}
+          path: build/${{ matrix.preset }}/Testing/Temporary/
+
+  linux:
+    # Ubuntu 25.10, whose default GCC is 15 -- the compiler FView is tested with. The runner
+    # image's own Ubuntu has an older one.
+    runs-on: ubuntu-24.04
+    container: ubuntu:25.10
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [linux-release, linux-debug]
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y git build-essential cmake \
+            qt6-base-dev libspdlog-dev nlohmann-json3-dev libcurl4-openssl-dev libgtest-dev
+          g++ --version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          cmake --preset ${{ matrix.preset }}
+          cmake --build --preset ${{ matrix.preset }} -j$(nproc)
+          ctest --preset ${{ matrix.preset }}
+      - name: Upload test logs on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-logs-${{ matrix.preset }}
+          path: build/${{ matrix.preset }}/Testing/Temporary/

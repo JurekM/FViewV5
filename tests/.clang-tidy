@@ -1,0 +1,21 @@
+# Test-only overrides. Inherits everything from the repository root .clang-tidy.
+---
+InheritParentConfig: true
+
+Checks: >
+  -bugprone-unchecked-optional-access
+
+# Why: the check's dataflow analysis does not model GoogleTest's ASSERT_ macros, which
+# expand to an early `return` on failure. The idiomatic
+#
+#   const auto result{engine.findNext(...)};
+#   ASSERT_TRUE(result.has_value());
+#   EXPECT_EQ(result->lineOffset, 0U);
+#
+# is correct -- ASSERT_TRUE leaves the function, so the arrow is guarded -- but the
+# analyzer sees an unchecked dereference and reports it. All 38 findings in this
+# directory were of exactly that shape, verified individually; production code had none,
+# so the check stays enabled where it can still catch a real one.
+#
+# Rewriting the tests to satisfy it would make them worse, not safer: the alternative is
+# an `if (!opt) { FAIL(); return; }` at every site, which is what ASSERT_TRUE already is.

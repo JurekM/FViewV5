@@ -1,0 +1,24 @@
+# Qt GUI overrides. Inherits everything from the repository root .clang-tidy.
+---
+InheritParentConfig: true
+
+Checks: >
+  -cppcoreguidelines-owning-memory
+
+# Why: every finding in this directory is Qt's parent-ownership idiom --
+#
+#   _statusFileLabel = new QLabel{this};
+#   layout->addWidget(new QLabel{tr("Find:"), this});
+#
+# The parent QObject owns the child and destroys it, so the raw `new` is not a leak and
+# there is no owner to mark. The check models ownership through gsl::owner and cannot see
+# a QObject tree, so it reports every widget construction in the GUI.
+#
+# Obeying it would be worse than noisy, it would be wrong: wrapping these in unique_ptr
+# gives the parent and the smart pointer each a claim on the same object, and the second
+# destructor to run has a double free.
+#
+# Scoped to guilinux/ deliberately. The two findings that were NOT Qt widgets -- the
+# heap payloads handed over by WorkerNotifier, in ContentSearchControllerT.cpp and
+# ContentView.cpp -- were real, and were fixed by taking ownership with unique_ptr
+# rather than silenced here.

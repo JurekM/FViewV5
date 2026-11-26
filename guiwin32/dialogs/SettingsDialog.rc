@@ -1,0 +1,517 @@
+// SettingsDialog.rc
+
+#include <windows.h>
+#include <commctrl.h>
+#include "SettingsDialogResource.h"
+
+#ifndef IDC_STATIC
+#define IDC_STATIC -1
+#endif
+
+// --- Main dialog ----------------------------------------------------
+IDD_SETTINGS DIALOGEX 0, 0, 550, 304
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "FView Settings"
+FONT 9, "Segoe UI"
+BEGIN
+    // ===== The height chain ===================================================
+    //
+    // The four pages do NOT show at the size they declare. SettingsDialog::switchTab()
+    // calls TabCtrl_AdjustRect and SetWindowPos, so each page window is stretched to the
+    // tab control's display area every time it is shown; the controls inside stay where
+    // this file puts them, and whatever is left over is empty space. A page declared
+    // 290 or 315 and stretched to 343, with content ending at 240, is 103 DU of nothing,
+    // which makes the dialog feel too tall.
+    //
+    // So the size that matters is the TAB CONTROL's, and the arithmetic runs:
+    //
+    //   content ends at            240 DU   (Display, Print and Formatting all do)
+    //   + a bottom margin           +7      matching the 7 every page starts at
+    //   = display area             247 DU = 463 px
+    //   + the tab control's inset   +28 px  MEASURED, not assumed: 24 px of tab strip
+    //                                       plus a 4 px bottom border, from
+    //                                       TCM_ADJUSTRECT on a real control with these
+    //                                       four tabs and this dialog's font. Horizontal
+    //                                       inset is 8 px, which is why 536 gives a page
+    //                                       531 wide rather than the 530 it declares.
+    //   = tab control              491 px = 262 DU
+    //
+    // then the button row keeps the 9 DU gap and 8 DU bottom margin it always had, and
+    // the dialog follows: 400 -> 304, about 180 px shorter.
+    //
+    // THE 28 IS A DEPENDENCY, not a constant. It comes from the tab strip, which is sized
+    // from the font. Change FONT on this dialog and the inset moves, silently, and the
+    // symptom is the bottom row of the tallest page being clipped rather than anything
+    // obviously wrong. There is 13 px of slack for it today.
+    // ==========================================================================
+    CONTROL "", IDC_TAB_CONTROL, "SysTabControl32", WS_TABSTOP, 7, 7, 536, 262
+    // No Apply button. One that writes the working copy into the caller's live settings
+    // without applying or saving them leaves Apply-then-Cancel's change behind for the
+    // next unrelated save to persist. Linux has none either.
+    DEFPUSHBUTTON "OK",     IDOK,       395, 278, 70, 18
+    PUSHBUTTON    "Cancel", IDCANCEL,   470, 278, 70, 18
+END
+
+// --- Display tab ----------------------------------------------------
+// Left (7-234): Font section + Element Styles table
+// Right (245-523): Preview
+IDD_TAB_DISPLAY DIALOGEX 0, 0, 530, 247
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "&Display"
+FONT 9, "Segoe UI"
+BEGIN
+    // ===== Display tab geometry ===============================================
+    //
+    // Built on the Print tab's rules (see the long comment on IDD_TAB_PRINT for the
+    // units, the 12 DU control height, the column construction and the label rule -
+    // all of it applies here and is not repeated). What follows is only what is
+    // DIFFERENT about this tab, and why.
+    //
+    // ---- FIVE LINES --------------------------------------------------------------
+    // Control tops 7, 23, 38, 49, 60; labels 2 DU lower. The two edit rows are 16 apart,
+    // then 15 to the checkboxes, which sit 11 apart - the same optical correction the Print tab
+    // carries, for the same reason: a checkbox's visible glyph is shorter than an
+    // edit of the same declared height, so equal declared pitch renders unequal.
+    // PROPOSED here rather than measured: the correction was taken off the ruler on
+    // the Print tab. Check it before trusting it.
+    //
+    // ---- NO GROUP BREAK, AND THE PREVIEW STARTS AT THE TOP --------------------
+    // The Print tab has one because its page-layout row spans the full width, so a
+    // gap there and the preview's top edge land on one line across the whole tab.
+    // This tab has no full-width element to anchor such a line, so the preview simply
+    // starts at 7 with everything else. Do not invent a break to match Print.
+    //
+    // ---- THE PREVIEW HAS A SYSTEM EDGE, unlike the Print tab's ----------------
+    // Opposite case, and worth being explicit because copying the Print rule would
+    // silently remove this panel's only edge: PrintTab::drawPreview() ends with its own
+    // FrameRect, so a window border there is a SECOND frame and it therefore has none.
+    // DisplayTab::drawPreview() draws NO frame - it renders through VirtualScrollView
+    // and stops - so the edge has to come from the window. WS_EX_STATICEDGE, the style
+    // documented for a panel that takes no input.
+    //
+    // ---- THE LEFT COLUMN ENDS AT 234, AND THE PREVIEW TAKES THE REST ------------
+    // The preview draws the offset gutter, and 10 hex digits cost ~38 DU of text width,
+    // so the box gives up width to it.
+    //
+    // So the box ends 7 DU after the Italic column (215 + 12 = 227, + 7 = 234), the same
+    // inset it has on the left, and everything above follows it to 234: the Choose
+    // button is right-aligned there (192, 42 wide), the font summary shrinks to end 4 DU
+    // before it (63 to 188 - ample for "Cascadia Code, 10pt"), and the line-spacing edit
+    // runs to 234 with its spin inside. The preview starts 11 DU after (245), the gap it
+    // always had, and is 38 DU wider. This is also the Qt tab's shape.
+    //
+    // ---- TWO PATCH COLUMNS ----------------------------------------------------
+    // Text AND Background per row, where the Print tab has one Color, so the grid
+    // could not be ported and these columns were laid out fresh:
+    //     label 14 (66 wide)   Text 84   Background 132   Bold 190   Italic 215
+    // The label column is 66 because "Active search match" is 62.3 DU of text and
+    // these labels are written from the model at runtime - a shorter column clips
+    // whatever element is named longest, which is not visible until that row exists.
+    // Patch-to-patch is 4 DU (they must read as two), patch-to-Bold is 14 and
+    // Bold-to-Italic 25. The patches and Bold sit 2 DU right of the Print grid's, for
+    // the scheme row's label; Italic does not, so Bold-to-Italic is 2 under the Print grid's 27.
+    //
+    // ---- BOTTOM ALIGNMENT, AND THE GAP ABOVE THE BOX ---------------------------
+    // Box and preview both end at 240, which is also where the Print tab's content
+    // ends, so the two tabs finish on one line and the pending height pass has a
+    // single floor to fit rather than two. (This tab is still declared 290 and the
+    // other three 315; that is the height pass's business, not this comment's.)
+    //
+    // The box does NOT begin where the controls above it stop. It is bottom-aligned to
+    // the preview and starts wherever that leaves it - 72. The checkboxes are at an
+    // 11 DU pitch and end at 72; the box starts at 73, its frame ~4 DU lower, and the
+    // scheme row sits at its bottom: this is the number to look at if the options and the table start to read as
+    // one block.
+    // ==========================================================================
+
+    LTEXT "Display &font", IDC_STATIC, 7, 9, 55, 11
+    EDITTEXT IDC_TDISPLAY_FONT_PILL, 63, 7, 125, 12, ES_AUTOHSCROLL | ES_READONLY | NOT WS_TABSTOP
+    PUSHBUTTON "Choose...", IDC_TDISPLAY_CHOOSE_FONT, 192, 7, 42, 12
+
+    LTEXT "Li&ne spacing", IDC_STATIC, 7, 25, 55, 11
+    EDITTEXT IDC_TDISPLAY_LINE_SPACING, 63, 23, 171, 12, ES_AUTOHSCROLL
+    // See the Print tab's note on UDS_AUTOBUDDY/UDS_ALIGNRIGHT: the edit's 171 is the
+    // COMBINED width, the spin's x/y are ignored, and nothing may call UDM_SETBUDDY.
+    CONTROL "", IDC_TDISPLAY_LINE_SPACING_SPIN, "msctls_updown32", UDS_ARROWKEYS | UDS_AUTOBUDDY | UDS_ALIGNRIGHT | WS_CHILD | WS_VISIBLE, 224, 23, 10, 12
+
+    // Three checkboxes in one column at an 11 DU pitch rather than 14:
+    // that is what freed the row the scheme picker took at the bottom of the box. The last
+    // ends at 72, the box's top, but a group box draws its frame ~4 DU below its top, so
+    // the gap still shows.
+    CONTROL "Show &horizontal scroll bar", IDC_TDISPLAY_SHOW_HSCROLLBAR,
+            "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 63, 38, 163, 12
+    CONTROL "Show &titles", IDC_TDISPLAY_SHOW_TITLES,
+            "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 63, 49, 163, 12
+    CONTROL "Show &gutter", IDC_TDISPLAY_SHOW_GUTTER,
+            "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 63, 60, 163, 12
+
+    // -- Elements. One row per ElementId in ROW_ORDER; labels are set from the model at
+    //    runtime, so a row's text cannot disagree with the element it edits.
+    //    No "Elements" heading and no "Click a patch to choose color" note: the group box
+    //    encloses the grid, and a patch showing #RRGGBB is self-evidently clickable.
+    //    Rows are 14 DU apart, 2 DU between patches, since Selection made nine:
+    //    at the old 16 the ninth row would have ended below the box, and keeping the box,
+    //    the preview and the bottom line at 240 mattered more than the extra 2 DU of air.
+    GROUPBOX "", IDC_STATIC, 7, 73, 227, 167
+
+    LTEXT "Element",    IDC_STATIC, 14,  81, 66, 10
+    LTEXT "Text",       IDC_STATIC, 84,  81, 44, 10
+    LTEXT "Background", IDC_STATIC, 132, 81, 44, 10
+    LTEXT "Bold",       IDC_STATIC, 190, 81, 24, 10
+    // 18, not 24: at 24 the static ran 5 DU past the box at 234, and its blank end painted
+    // over the frame. "Italic" needs about 16.
+    LTEXT "Italic",     IDC_STATIC, 215, 81, 18, 10
+
+    LTEXT "", IDC_TDISPLAY_LABEL_BASE+0, 14, 96, 66, 10
+    CONTROL "", IDC_TDISPLAY_FG_BASE+0, "Button", BS_OWNERDRAW | WS_TABSTOP, 84, 94, 44, 12
+    CONTROL "", IDC_TDISPLAY_BG_BASE+0, "Button", BS_OWNERDRAW | WS_TABSTOP, 132, 94, 44, 12
+    CONTROL "", IDC_TDISPLAY_BOLD_BASE+0, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 190, 94, 12, 12
+    CONTROL "", IDC_TDISPLAY_ITALIC_BASE+0, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 215, 94, 12, 12
+
+    LTEXT "", IDC_TDISPLAY_LABEL_BASE+1, 14, 110, 66, 10
+    CONTROL "", IDC_TDISPLAY_FG_BASE+1, "Button", BS_OWNERDRAW | WS_TABSTOP, 84, 108, 44, 12
+    CONTROL "", IDC_TDISPLAY_BG_BASE+1, "Button", BS_OWNERDRAW | WS_TABSTOP, 132, 108, 44, 12
+    CONTROL "", IDC_TDISPLAY_BOLD_BASE+1, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 190, 108, 12, 12
+    CONTROL "", IDC_TDISPLAY_ITALIC_BASE+1, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 215, 108, 12, 12
+
+    LTEXT "", IDC_TDISPLAY_LABEL_BASE+2, 14, 124, 66, 10
+    CONTROL "", IDC_TDISPLAY_FG_BASE+2, "Button", BS_OWNERDRAW | WS_TABSTOP, 84, 122, 44, 12
+    CONTROL "", IDC_TDISPLAY_BG_BASE+2, "Button", BS_OWNERDRAW | WS_TABSTOP, 132, 122, 44, 12
+    CONTROL "", IDC_TDISPLAY_BOLD_BASE+2, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 190, 122, 12, 12
+    CONTROL "", IDC_TDISPLAY_ITALIC_BASE+2, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 215, 122, 12, 12
+
+    LTEXT "", IDC_TDISPLAY_LABEL_BASE+3, 14, 138, 66, 10
+    CONTROL "", IDC_TDISPLAY_FG_BASE+3, "Button", BS_OWNERDRAW | WS_TABSTOP, 84, 136, 44, 12
+    CONTROL "", IDC_TDISPLAY_BG_BASE+3, "Button", BS_OWNERDRAW | WS_TABSTOP, 132, 136, 44, 12
+    CONTROL "", IDC_TDISPLAY_BOLD_BASE+3, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 190, 136, 12, 12
+    CONTROL "", IDC_TDISPLAY_ITALIC_BASE+3, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 215, 136, 12, 12
+
+    LTEXT "", IDC_TDISPLAY_LABEL_BASE+4, 14, 152, 66, 10
+    CONTROL "", IDC_TDISPLAY_FG_BASE+4, "Button", BS_OWNERDRAW | WS_TABSTOP, 84, 150, 44, 12
+    CONTROL "", IDC_TDISPLAY_BG_BASE+4, "Button", BS_OWNERDRAW | WS_TABSTOP, 132, 150, 44, 12
+    CONTROL "", IDC_TDISPLAY_BOLD_BASE+4, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 190, 150, 12, 12
+    CONTROL "", IDC_TDISPLAY_ITALIC_BASE+4, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 215, 150, 12, 12
+
+    LTEXT "", IDC_TDISPLAY_LABEL_BASE+5, 14, 166, 66, 10
+    CONTROL "", IDC_TDISPLAY_FG_BASE+5, "Button", BS_OWNERDRAW | WS_TABSTOP, 84, 164, 44, 12
+    CONTROL "", IDC_TDISPLAY_BG_BASE+5, "Button", BS_OWNERDRAW | WS_TABSTOP, 132, 164, 44, 12
+    CONTROL "", IDC_TDISPLAY_BOLD_BASE+5, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 190, 164, 12, 12
+    CONTROL "", IDC_TDISPLAY_ITALIC_BASE+5, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 215, 164, 12, 12
+
+    LTEXT "", IDC_TDISPLAY_LABEL_BASE+6, 14, 180, 66, 10
+    CONTROL "", IDC_TDISPLAY_FG_BASE+6, "Button", BS_OWNERDRAW | WS_TABSTOP, 84, 178, 44, 12
+    CONTROL "", IDC_TDISPLAY_BG_BASE+6, "Button", BS_OWNERDRAW | WS_TABSTOP, 132, 178, 44, 12
+    CONTROL "", IDC_TDISPLAY_BOLD_BASE+6, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 190, 178, 12, 12
+    CONTROL "", IDC_TDISPLAY_ITALIC_BASE+6, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 215, 178, 12, 12
+
+    LTEXT "", IDC_TDISPLAY_LABEL_BASE+7, 14, 194, 66, 10
+    CONTROL "", IDC_TDISPLAY_FG_BASE+7, "Button", BS_OWNERDRAW | WS_TABSTOP, 84, 192, 44, 12
+    CONTROL "", IDC_TDISPLAY_BG_BASE+7, "Button", BS_OWNERDRAW | WS_TABSTOP, 132, 192, 44, 12
+    CONTROL "", IDC_TDISPLAY_BOLD_BASE+7, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 190, 192, 12, 12
+    CONTROL "", IDC_TDISPLAY_ITALIC_BASE+7, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 215, 192, 12, 12
+
+    LTEXT "", IDC_TDISPLAY_LABEL_BASE+8, 14, 208, 66, 10
+    CONTROL "", IDC_TDISPLAY_FG_BASE+8, "Button", BS_OWNERDRAW | WS_TABSTOP, 84, 206, 44, 12
+    CONTROL "", IDC_TDISPLAY_BG_BASE+8, "Button", BS_OWNERDRAW | WS_TABSTOP, 132, 206, 44, 12
+    CONTROL "", IDC_TDISPLAY_BOLD_BASE+8, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 190, 206, 12, 12
+    CONTROL "", IDC_TDISPLAY_ITALIC_BASE+8, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 215, 206, 12, 12
+
+    // -- The scheme row, last in the box, at the next row pitch (220). A picker, not a
+    //    status: it lists what can be loaded -- the built-ins, then the .colors files beside
+    //    colors.json -- and Load copies the chosen one into every patch, Print tab included.
+    //    The patches are the current colours; nothing here says where they came from.
+    //    The label's 70 runs to the combo's edge: "Display/print schemes" measured ~68 DU,
+    //    which is why the patch columns moved 2 DU right. The combo spans both patch
+    //    columns. Load closes up to it and runs to the box: 4 DU either side, 180 to 230,
+    //    as the Linux tab draws it, so label, combo and button read as one bar,
+    //    set apart from the colour rows above rather than as another of them. It is 13 high,
+    //    not the rows' 12: the drop-down renders taller than its row, and a 12 DU button
+    //    beside it looked short; 14 from 219 looked too tall. The two render differently, so
+    //    no height matches exactly.
+    LTEXT "Display/print &schemes", IDC_STATIC, 14, 222, 70, 10
+    COMBOBOX IDC_TDISPLAY_SCHEME, 84, 220, 92, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON "&Load", IDC_TDISPLAY_LOAD_SCHEME, 180, 220, 50, 13
+
+    // -- Right: the preview, unlabelled. It is plainly a preview. Bottom on the element
+    //    box's; the edge is WS_EX_STATICEDGE - see the note above.
+    CONTROL "", IDC_TDISPLAY_PREVIEW, "Static", SS_OWNERDRAW | SS_NOTIFY, 245, 7, 278, 233, WS_EX_STATICEDGE
+END
+
+// --- Print tab ------------------------------------------------------
+// Top half (~155 DU): 2 columns - Fonts (left) | Page Setup (right)
+// Bottom half (~155 DU): 2 columns - Body Element Colors (left) | Preview (right)
+IDD_TAB_PRINT DIALOGEX 0, 0, 530, 247
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "&Print"
+FONT 9, "Segoe UI"
+BEGIN
+    // ===== Print tab geometry ==================================================
+    //
+    // Structure follows guilinux/PrintTab.cpp, the reference for this tab. The
+    // DIMENSIONS below were arrived at by building the dialog and looking at it over
+    // several passes.
+    //
+    // Several of them look wrong on paper and are not. Read this before "fixing" one.
+    //
+    // ---- UNITS ---------------------------------------------------------------
+    // Dialog units, and the two axes differ. Measured for this dialog's font
+    // (Segoe UI 9) at 96 dpi: tmHeight 15, USER32 average char width 7, so
+    //     1 vertical DU = 15/8 = 1.875 px      1 horizontal DU = 7/4 = 1.75 px
+    // The program is DPI-unaware - no manifest entry, no SetProcessDpiAwareness - so
+    // this is the only layout it ever produces; a high-DPI screen gets it bitmap-
+    // scaled. Two consequences worth knowing:
+    //   * px and DU are related by fixed constants here, always;
+    //   * a pixel count taken off a SCREENSHOT means nothing until you know which
+    //     monitor it came from - a 150% screen reports every distance 1.5x. Specify
+    //     in DU, measure in DU.
+    //
+    // ---- CONTROL HEIGHT: 12 --------------------------------------------------
+    // Edits, buttons and checkboxes alike. 12 DU renders 23 px outside and 19 px
+    // inside the 2 px client edge: 4 px top margin, 12 px of text, 3 px below. The
+    // Win32 standard button height of 14 gives a 6 px bottom margin and reads as
+    // slack. 19 px inside also matches what the Qt tab measures on Linux. Verified
+    // at 96 dpi and on 4K at 150%.
+    //
+    // ---- COLUMNS -------------------------------------------------------------
+    // Left column starts at 7, right at 285. Both are built the same way:
+    //     label or checkbox 55 wide at the column edge
+    //     value box 163 wide, 56 DU in from that edge   (63 left, 341 right)
+    //     button at the column's right edge             (230 left, 509 right)
+    // so left boxes end at 226 and right boxes at 504. The columns are NOT the same
+    // width - the left button carries a word and the right one does not - and that
+    // asymmetry is deliberate.
+    //
+    // Labels are 55 and not wider for a specific reason: "Header & Footer" is 52 DU
+    // of text and the box starts at 63. A wider label rect runs UNDER the box, which
+    // is invisible today because the tail is empty, and stops being invisible the
+    // first time somebody renames or translates a label. Same rule inside the
+    // element box below.
+    //
+    // ---- THE SIX LINES -------------------------------------------------------
+    // Control tops: 7, 23, 39, 57, 72, 86. Each row's label sits 2 DU lower than its
+    // control (9, 25, 41, 59) so the label text centres against the box beside it.
+    //
+    //     7  header/footer font  |  Print header    \
+    //    23  page body font      |  Print footer     >  edit rows, 16 apart
+    //    39  page layout ......................     /
+    //    57  line spacing                           \
+    //    72  show titles                             >  page options
+    //    86  outline print area                     /
+    //
+    // NO COLUMN HEADINGS. The tab reads without them, and the Display tab has one column
+    // and so no use for headings at all. The checkbox labels opposite do the one job a
+    // "Fonts" heading would: "Print header" cannot be misread as naming the font for
+    // headers, which plain "Header" beside "Header & Footer" invites.
+    //
+    // Line 4 is 18 below line 3, not 16. That extra 2 DU is the group break between
+    // "the page" and "what goes on it", and THE PREVIEW'S TOP EDGE IS ALSO 57, so the
+    // break runs across the full width of the tab instead of stopping at the column
+    // boundary. Moving either one alone breaks that.
+    //
+    // Lines 5 and 6 are 15 and 14 apart, NOT 16, and this is the one that looks most
+    // like a mistake. It is a measured optical correction: a checkbox's visible glyph
+    // is shorter than an edit of the same declared height, so equal declared pitch
+    // renders as unequal visible spacing. The gaps were measured from screenshots and
+    // these are the numbers that make them even on screen. Normalising them to 16
+    // undoes a result that was arrived at by looking.
+    //
+    // ---- RIGHT EDGES, AND THE ONE THAT DELIBERATELY DOES NOT LINE UP ----------
+    //   226   the four left-column value boxes, line spacing and its spin included
+    //   223   the element box
+    //   230   the preview's left edge, and the two Choose buttons above it
+    //
+    // The element box was narrowed from 265 to 216 because its grid needs only 186,
+    // and the 55 DU went to the preview (238 -> 293 wide), which converts width
+    // directly into legible sample text. That leaves its edge 3 DU inside the boxes
+    // above it. ALIGNING THEM WAS TRIED AND LOOKS WORSE: matching those edges makes
+    // the unequal gap on either side of the channel jump out. Left unaligned on
+    // purpose.
+    //
+    // ---- VALUE BOXES ARE ALL EDIT CONTROLS -----------------------------------
+    // Including the three read-only ones, which carry ES_READONLY and NOT WS_TABSTOP:
+    // the Win32 counterpart of the Qt tab's makeReadOnlyField(). They used to be
+    // SS_SUNKEN statics 10 tall sitting beside 14-tall edits - same row, same job,
+    // different frame, different height, which is exactly how they read.
+    // ==========================================================================
+
+    // -- Line 1 --
+    LTEXT "&Header && Footer", IDC_STATIC , 7, 9, 55, 11
+    EDITTEXT IDC_TPRINT_HF_FONT_PILL, 63, 7, 163, 12, ES_AUTOHSCROLL | ES_READONLY | NOT WS_TABSTOP
+    PUSHBUTTON "Choose...", IDC_TPRINT_HF_CHOOSE, 230, 7, 42, 12
+
+    CONTROL "Print He&ader", IDC_TPRINT_SHOW_HEADER, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 285, 7, 55, 12
+    EDITTEXT IDC_TPRINT_HEADER_TEXT, 341, 7, 163, 12, ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "...", IDC_TPRINT_HEADER_PLACEHOLDERS, 509, 7, 14, 12
+
+    // -- Line 2 --
+    LTEXT "&Page Body", IDC_STATIC, 7, 25, 55, 11
+    EDITTEXT IDC_TPRINT_BODY_FONT_PILL, 63, 23, 163, 12, ES_AUTOHSCROLL | ES_READONLY | NOT WS_TABSTOP
+    PUSHBUTTON "Choose...", IDC_TPRINT_BODY_CHOOSE, 230, 23, 42, 12
+
+    CONTROL "Print Fo&oter", IDC_TPRINT_SHOW_FOOTER, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 285, 23, 55, 12
+    EDITTEXT IDC_TPRINT_FOOTER_TEXT, 341, 23, 163, 12, ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "...", IDC_TPRINT_FOOTER_PLACEHOLDERS, 509, 23, 14, 12
+
+    // -- Line 3: page layout, spanning both columns. Margins are displayed, never edited
+    //    here — Page Setup is the only printer-aware place and therefore the only one that
+    //    knows what this driver accepts. Print Test Page sits beside it because the two are
+    //    one loop: change a margin, print, measure, adjust.
+    LTEXT "Page layout", IDC_STATIC, 7, 41, 55, 11
+    EDITTEXT IDC_TPRINT_PAGE_LAYOUT_PILL, 63, 39, 321, 12, ES_AUTOHSCROLL | ES_READONLY | NOT WS_TABSTOP
+    PUSHBUTTON "Page &Setup...", IDC_TPRINT_PAGE_SETUP, 389, 39, 60, 12
+    PUSHBUTTON "Print &Test Page...", IDC_TPRINT_TEST_PAGE, 453, 39, 70, 12
+
+    // -- Lines 4 to 6: the options that apply to the whole page, placed above the
+    //    elements because they are not part of them. One per line. See THE SIX LINES
+    //    above for why 71/86/100 are not evenly spaced.
+    //
+    //    THE SPIN: UDS_AUTOBUDDY takes the previous control in z-order - the edit
+    //    immediately above - and UDS_ALIGNRIGHT then puts the spin INSIDE the buddy's
+    //    right edge, shrinking the buddy by the spin's width. Four things follow:
+    //      * the edit's declared 163 is the COMBINED width. It renders 153 wide with
+    //        the spin occupying 216..226, so the pair ends where every other box does.
+    //      * the spin's own x/y are IGNORED. They are set to where it actually lands,
+    //        so the file does not read as a phantom overlap with the preview at 230.
+    //      * nothing else may set the buddy. PrintTab.cpp used to call UDM_SETBUDDY
+    //        here; that re-runs the alignment and shrinks the buddy a SECOND time. The
+    //        call was removed when these flags went in - see the note there.
+    //      * never add UDS_SETBUDDYINT, the flag next to these in the docs. The value
+    //        is fractional ("1.20") and that flag makes the up-down write integers
+    //        into the edit. UDN_DELTAPOS formats the text itself precisely because the
+    //        flag is absent. --
+    LTEXT "Li&ne spacing", IDC_STATIC, 7, 59, 55, 11
+    EDITTEXT IDC_TPRINT_LINE_SPACING, 63, 57, 163, 12, ES_AUTOHSCROLL
+    CONTROL "", IDC_TPRINT_LINE_SPACING_SPIN, "msctls_updown32", UDS_ARROWKEYS | UDS_AUTOBUDDY | UDS_ALIGNRIGHT | WS_CHILD | WS_VISIBLE, 216, 57, 10, 12
+
+    CONTROL "Show &titles on every page", IDC_TPRINT_SHOW_TITLES,
+            "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 63, 72, 163, 12
+
+    CONTROL "&Outline the print area", IDC_TPRINT_SHOW_PRINT_AREA,
+            "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 63, 86, 163, 12
+
+    // -- The elements, boxed. Header/footer is among them rather than hidden inside the
+    //    font dialog. No "Page Foreground Colors" heading and no "Click a patch to choose
+    //    color" note: the box encloses the grid and a patch showing #RRGGBB is self-
+    //    evidently clickable, as on the Display tab.
+    //
+    //    Box 7..223 (100..240), rows 16 apart. Columns: label at 14 (62 wide, stopping short of
+    //    the patch - see the label rule above), colour patch at 77 (44 wide, which is
+    //    what #RRGGBB needs on its face), bold at 135, italic at 162.
+    //
+    //    The bold/italic checkboxes are 12 WIDE as well as 12 tall even though they
+    //    carry no text. Every regular and extended border style and a range of widths
+    //    were tried; 12x12 gave the best display and focus behaviour. The cost is
+    //    that noTextChkProc draws its focus rectangle over the whole client rect, so
+    //    the ring is looser than the 13x13 px glyph inside it - a known trade for the
+    //    larger click target, parked rather than overlooked.
+    //
+    //    Rows are 16 apart here, matching lines 1-3 above rather than the corrected
+    //    15/14 of the page options: these rows are edit-height controls, not
+    //    checkboxes on their own line. --
+    GROUPBOX "", IDC_STATIC, 7, 100, 216, 140
+
+    LTEXT "Element", IDC_STATIC, 14,  108, 62, 10
+    LTEXT "Color",   IDC_STATIC, 77, 108, 44, 10
+    LTEXT "Bold",    IDC_STATIC, 135, 108, 24, 10
+    LTEXT "Italic",  IDC_STATIC, 162, 108, 24, 10
+
+    LTEXT "&Header/footer", IDC_STATIC, 14, 124, 62, 10
+    CONTROL "", IDC_TPRINT_COLOR_HF,  "Button", BS_OWNERDRAW | WS_TABSTOP, 77, 122, 44, 12
+    CONTROL "", IDC_TPRINT_BOLD_HF,   "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 135, 122, 12, 12
+    CONTROL "", IDC_TPRINT_ITALIC_HF, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 162, 122, 12, 12
+
+    LTEXT "Title &line", IDC_STATIC, 14, 140, 62, 10
+    CONTROL "", IDC_TPRINT_COLOR_TITLE,  "Button", BS_OWNERDRAW | WS_TABSTOP, 77, 138, 44, 12
+    CONTROL "", IDC_TPRINT_BOLD_TITLE,   "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 135, 138, 12, 12
+    CONTROL "", IDC_TPRINT_ITALIC_TITLE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 162, 138, 12, 12
+
+    LTEXT "Body &text", IDC_STATIC, 14, 156, 62, 10
+    CONTROL "", IDC_TPRINT_COLOR_BODY,  "Button", BS_OWNERDRAW | WS_TABSTOP, 77, 154, 44, 12
+    CONTROL "", IDC_TPRINT_BOLD_BODY,   "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 135, 154, 12, 12
+    CONTROL "", IDC_TPRINT_ITALIC_BODY, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 162, 154, 12, 12
+
+    LTEXT "&Bookmark", IDC_STATIC, 14, 172, 62, 10
+    CONTROL "", IDC_TPRINT_COLOR_BOOKMARK,  "Button", BS_OWNERDRAW | WS_TABSTOP, 77, 170, 44, 12
+    CONTROL "", IDC_TPRINT_BOLD_BOOKMARK,   "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 135, 170, 12, 12
+    CONTROL "", IDC_TPRINT_ITALIC_BOOKMARK, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 162, 170, 12, 12
+
+    LTEXT "&Incomplete", IDC_STATIC, 14, 188, 62, 10
+    CONTROL "", IDC_TPRINT_COLOR_INCOMPLETE,  "Button", BS_OWNERDRAW | WS_TABSTOP, 77, 186, 44, 12
+    CONTROL "", IDC_TPRINT_BOLD_INCOMPLETE,   "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 135, 186, 12, 12
+    CONTROL "", IDC_TPRINT_ITALIC_INCOMPLETE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 162, 186, 12, 12
+
+    LTEXT "&Error", IDC_STATIC, 14, 204, 62, 10
+    CONTROL "", IDC_TPRINT_COLOR_ERROR,  "Button", BS_OWNERDRAW | WS_TABSTOP, 77, 202, 44, 12
+    CONTROL "", IDC_TPRINT_BOLD_ERROR,   "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 135, 202, 12, 12
+    CONTROL "", IDC_TPRINT_ITALIC_ERROR, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 162, 202, 12, 12
+
+    // -- The preview, unlabelled: it is plainly a preview.
+    //
+    //    NO BORDER STYLE, deliberately - not WS_BORDER, not an extended edge.
+    //    PrintTab::drawPreview() ends with its own FrameRect, so any window border is a
+    //    SECOND frame drawn around the panel. Not WS_EX_WINDOWEDGE either: that flag is
+    //    documented for windows with a caption and its
+    //    behaviour on a child static is not specified. If a system edge is ever wanted
+    //    here, WS_EX_STATICEDGE is the documented one for a panel that takes no input.
+    //
+    //    Top 57 is the group break, shared with the line-spacing row so the break runs
+    //    across the whole tab. Bottom 240 is the element box's bottom, so the two
+    //    columns end together. Left 230 is the Choose buttons' left edge.
+    //
+    //    The dialog is 315 tall and the content ends at 240. That trailing 75 DU is a
+    //    known, deferred item: the whole settings dialog is too tall, and it comes down
+    //    in one edit across all four tabs rather than tab by tab. --
+    CONTROL "", IDC_TPRINT_PREVIEW, "Static", SS_OWNERDRAW | SS_NOTIFY, 230, 57, 293, 183
+END
+
+// --- Formatting tab (unchanged structure) ---------------------------
+IDD_TAB_FORMATTING DIALOGEX 0, 0, 530, 247
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "&Formatting"
+FONT 9, "Segoe UI"
+BEGIN
+    // Same rules as the other tabs - see the long comment on IDD_TAB_PRINT.
+    //
+    // No "Options for selected formatter:" caption above a list of options for the
+    // selected formatter: the same redundancy that has no label on the Display tab.
+    //
+    // The list runs to 240, where the Display and Print tabs' content ends, so all three
+    // finish on one line. It is also the only control in this dialog that can be any
+    // height at all, which makes it the one that follows the page rather than setting it:
+    // when the pending height pass picks a page height, THIS is the number that changes.
+    LTEXT "&Formatter", IDC_FORMATTER_LABEL, 7, 9, 55, 11
+    COMBOBOX IDC_FORMATTER_COMBO, 63, 7, 163, 100,
+             CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    CONTROL "", IDC_OPTIONS_LISTVIEW, "SysListView32",
+            LVS_REPORT | LVS_SINGLESEL | WS_BORDER | WS_TABSTOP,
+            7, 23, 516, 217
+END
+
+// --- General tab ----------------------------------------------------
+// Title lines are captured via View > Save Selection as Titles; there is no editor here.
+IDD_TAB_GENERAL DIALOGEX 0, 0, 530, 247
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "General"
+FONT 9, "Segoe UI"
+BEGIN
+    // Same rules as the other tabs - see the long comment on IDD_TAB_PRINT. Labels at 7
+    // (55 wide), value controls at 63 (163 wide, ending on 226), checkboxes aligned with
+    // the value column rather than the label. No "Viewer Defaults" heading: the tab has
+    // nothing else on it, so the heading named the obvious.
+    //
+    // ROW ORDER IS DICTATED BY THE PITCHES. The value row comes first and the checkbox
+    // after, which is also the Display tab's shape, 15 below it (the optical correction
+    // described on the Print tab). No gutter rows: Show gutter moved to the Display tab,
+    // beside the preview that draws it, and the width is computed from the font.
+    //
+    // A folded combo is about the height of a 12 DU edit, so it sits
+    // on a value row unchanged. Its declared height is the DROPPED height - the list -
+    // not the control's, which Windows takes from the font.
+    LTEXT "Default &formatter", IDC_STATIC, 7, 9, 55, 11
+    COMBOBOX IDC_TGEN_DEFAULT_FORMATTER, 63, 7, 163, 80,
+             CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    CONTROL "&Autowrap on open", IDC_TGEN_AUTOWRAP,
+            "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 63, 22, 163, 12
+END

@@ -1,0 +1,40 @@
+// AboutDialog.rc
+// Resource script for About dialog
+
+#include <windows.h>
+#include "resource.h"
+
+#ifndef IDC_STATIC
+#define IDC_STATIC -1
+#endif
+
+IDD_ABOUT DIALOGEX 0, 0, 320, 181
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "About FView"
+FONT 9, "Segoe UI"
+BEGIN
+    DEFPUSHBUTTON "OK", IDOK, 250, 158, 60, 14
+
+    CONTROL "", IDC_ABOUT_ICON, "Static", SS_ICON | SS_REALSIZEIMAGE, 10, 9, 48, 48
+    LTEXT "FView: File Text Display and Print Utility", IDC_STATIC, 52, 10, 258, 12
+    LTEXT "", IDC_ABOUT_VERSION, 52, 26, 258, 10
+
+    CONTROL "", IDC_STATIC, "Static", SS_ETCHEDHORZ, 7, 44, 306, 1
+
+    LTEXT "Settings file:", IDC_STATIC, 7, 50, 58, 10
+    EDITTEXT IDC_ABOUT_SETTINGS_PATH, 7, 60, 306, 14, ES_AUTOHSCROLL | ES_READONLY | WS_TABSTOP, 0
+
+    // Shown whether or not the file exists, like the settings file: a user who never
+    // changes a colour never has one, and this is where to look for it when they do.
+    // Named schemes are the .colors files in the same folder.
+    LTEXT "Colors file:", IDC_STATIC, 7, 76, 58, 10
+    EDITTEXT IDC_ABOUT_COLORS_PATH, 7, 86, 306, 14, ES_AUTOHSCROLL | ES_READONLY | WS_TABSTOP, 0
+
+    LTEXT "Bookmarks file:", IDC_STATIC, 7, 102, 58, 10
+    EDITTEXT IDC_ABOUT_BOOKMARKS_PATH, 7, 112, 306, 14, ES_AUTOHSCROLL | ES_READONLY | WS_TABSTOP, 0
+
+    LTEXT "Log file:", IDC_STATIC, 7, 128, 58, 10
+    EDITTEXT IDC_ABOUT_LOGFILE_PATH, 7, 138, 306, 14, ES_AUTOHSCROLL | ES_READONLY | WS_TABSTOP, 0
+
+    //CONTROL "", IDC_STATIC, "Static", SS_ETCHEDHORZ, 7, 116, 306, 1
+END

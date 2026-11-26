@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">
+
+<assemblyIdentity name="FView" version="5.0.0.0" type="win32" processorArchitecture="amd64"/>
+
+<asmv3:application>
+  <asmv3:windowsSettings xmlns:ws05="http://schemas.microsoft.com/SMI/2005/WindowsSettings" xmlns:ws13="http://schemas.microsoft.com/SMI/2013/WindowsSettings" xmlns:ws16="http://schemas.microsoft.com/SMI/2016/WindowsSettings" xmlns:ws19="http://schemas.microsoft.com/SMI/2019/WindowsSettings">
+    <ws05:dpiAware>per monitor</ws05:dpiAware>
+    <ws16:dpiAwareness>permonitorv2</ws16:dpiAwareness>
+    <ws19:activeCodePage>UTF-8</ws19:activeCodePage>
+  </asmv3:windowsSettings>
+</asmv3:application>
+
+<compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+  <application>
+    <!-- Application supports Windows 10/11 and Server 2016/2019 functionality -->
+    <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+  </application> 
+</compatibility>
+
+<dependency>
+ <dependentAssembly>
+  <assemblyIdentity name="Microsoft.Windows.Common-Controls" version="6.0.0.0" type="win32" publicKeyToken="6595b64144ccf1df" processorArchitecture="amd64"/>
+ </dependentAssembly>
+</dependency>
+
+</assembly>

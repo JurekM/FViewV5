@@ -1,0 +1,42 @@
+// FindBar.rc
+// Resource script for FindBar child dialog
+
+#include <windows.h>
+#include "resource.h"
+
+#ifndef IDC_STATIC
+#define IDC_STATIC -1
+#endif
+
+// Child dialog: no title bar, no border, docked inside MainWindow.
+// Height 22 DU keeps the bar compact; width 0 -- parent sizes it via MoveWindow.
+
+// The Linux bar's shape: Previous / Next / Mark All / Close, each with a
+// mnemonic, where this bar had Mark All alone -- which "suggests little functionality" and
+// hid that F3 / Shift+F3 / Escape work at all (the buttons' tooltips name those keys).
+// Buttons are as wide as their text plus a little ("frugal"), and the status field only as
+// wide as its longest text, "Not found" -- it was 80 DU and mostly empty.
+// Buttons are 12 DU at y=2, the edit's height and top: 14 DU stood taller than everything
+// else on an 18 DU bar. "Match case" takes the same 12 DU: a checkbox
+// centres its glyph in its own height, so at 9 DU it sat visibly high -- the rule the
+// Settings dialog's "Print Header" follows beside its edit.
+// Enter, Escape and the Alt mnemonics are caught in MainWindow's message loop before
+// IsDialogMessage, so no button here is a default button and Enter cannot fire twice.
+// Height 18 is also FindBar::preferredHeight()'s TEMPLATE_HEIGHT_DU -- keep them in step.
+// Stop and the progress field: Stop is the
+// one control enabled while a search runs, the others the reverse; the progress field has no
+// border and nothing in it until a search has run a second, then "42%" each second.
+IDD_FIND_BAR DIALOGEX 0, 0, 439, 18
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD | WS_CLIPSIBLINGS
+FONT 9, "Segoe UI", 0, 0, 0x1
+BEGIN
+    LTEXT           "Find:", IDC_STATIC, 2, 2, 18, 9
+    EDITTEXT        IDC_FIND_EDIT, 22, 2, 160, 12, ES_AUTOHSCROLL | WS_TABSTOP
+    CONTROL         "Match &case", IDC_FIND_MATCH_CASE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 185, 2, 60, 12
+    PUSHBUTTON      "&Previous", IDC_FIND_PREV, 248, 2, 36, 12
+    PUSHBUTTON      "&Next", IDC_FIND_NEXT, 287, 2, 26, 12
+    PUSHBUTTON      "&Mark All", IDC_FIND_MARK_ALL, 316, 2, 36, 12
+    PUSHBUTTON      "&Stop", IDC_FIND_STOP, 355, 2, 26, 12, WS_DISABLED
+    PUSHBUTTON      "Close", IDC_FIND_CLOSE, 384, 2, 28, 12
+    LTEXT           "", IDC_FIND_PROGRESS, 415, 4, 22, 9
+END

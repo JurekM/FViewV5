@@ -1,0 +1,169 @@
+// resource.rc
+// Resource script for FViewV5 GUI
+
+#include "resource.h"
+#include <windows.h>
+#include "fview_version.h"
+
+// FindBar child dialog
+#include "FindBar.rc"
+
+// Icons
+IDI_APP_ICON    ICON    "images/FViewV5.ico"
+
+// Main menu
+IDR_MAINMENU MENU
+BEGIN
+    POPUP "&File"
+    BEGIN
+        MENUITEM "&Open...\tCtrl+O",          ID_FILE_OPEN
+        MENUITEM "&Close\tCtrl+F4",           ID_FILE_CLOSE
+        MENUITEM SEPARATOR
+        MENUITEM "&Print...\tCtrl+P",         ID_FILE_PRINT
+        MENUITEM "Page Set&up...",            ID_FILE_PAGE_SETUP
+        MENUITEM "E&xport...\tCtrl+E",        ID_FILE_EXPORT
+        MENUITEM "Stop",                      ID_FILE_STOP, GRAYED
+        MENUITEM SEPARATOR
+        MENUITEM "(No recent files)",         ID_MRU_BASE, GRAYED
+        MENUITEM SEPARATOR
+        MENUITEM "E&xit",                     ID_FILE_EXIT
+    END
+    POPUP "&Edit"
+    BEGIN
+        MENUITEM "C&opy\tCtrl+C",             ID_EDIT_COPY
+        MENUITEM "Select &All\tCtrl+A",       ID_EDIT_SELECT_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "&Find...\tCtrl+F",          ID_EDIT_FIND
+        MENUITEM "Find &Next\tF3",            ID_EDIT_FIND_NEXT
+        MENUITEM "Find &Previous\tShift+F3",  ID_EDIT_FIND_PREV
+        MENUITEM SEPARATOR
+        MENUITEM "Next &Error",               ID_EDIT_ERROR_NEXT
+        MENUITEM "Previous E&rror",           ID_EDIT_ERROR_PREV
+    END
+    POPUP "&View"
+    BEGIN
+        MENUITEM "Zoom &In\tCtrl++",          ID_VIEW_ZOOM_IN
+        MENUITEM "Zoom &Out\tCtrl+-",         ID_VIEW_ZOOM_OUT
+        MENUITEM "&Reset Zoom\tCtrl+0",       ID_VIEW_ZOOM_RESET
+        MENUITEM SEPARATOR
+        MENUITEM "&Wrap\tCtrl+W",             ID_VIEW_WRAP
+        MENUITEM "Re&fresh\tF5",              ID_VIEW_REFRESH
+        MENUITEM "Go to &Offset...\tCtrl+G",  ID_VIEW_GOTO
+        MENUITEM SEPARATOR
+        MENUITEM "Show &Gutter",              ID_VIEW_SHOW_GUTTER
+        MENUITEM "Show &Titles",              ID_VIEW_SHOW_TITLES
+        MENUITEM "Sa&ve Selection as Titles", ID_VIEW_CAPTURE_TITLES
+        MENUITEM "&Clear Titles",             ID_VIEW_CLEAR_TITLES
+        MENUITEM SEPARATOR
+        MENUITEM "&Text\tCtrl+Shift+T",       ID_FORMAT_TEXT
+        MENUITEM "&Hex Dump\tCtrl+Shift+H",   ID_FORMAT_HEX
+        MENUITEM "&Strings\tCtrl+Shift+S",    ID_FORMAT_STRINGS
+    END
+    POPUP "&Tools"
+    BEGIN
+        MENUITEM "&Settings...\tCtrl+,",      ID_TOOLS_SETTINGS
+    END
+    POPUP "&Bookmarks"
+    BEGIN
+        MENUITEM "&Toggle Bookmark\tCtrl+F2",          ID_BOOKMARK_TOGGLE
+        MENUITEM "&Next Bookmark\tF2",                 ID_BOOKMARK_NEXT
+        MENUITEM "P&revious Bookmark\tShift+F2",       ID_BOOKMARK_PREV
+        MENUITEM SEPARATOR
+        MENUITEM "&Clear All\tCtrl+Shift+F2",          ID_BOOKMARK_CLEAR
+        MENUITEM "&Save Bookmarks",                    ID_BOOKMARK_SAVE
+    END
+    POPUP "&Help"
+    BEGIN
+        MENUITEM "&About FView",              ID_HELP_ABOUT
+        MENUITEM "F1 Help",                   ID_HELP_F1_HELP,    GRAYED
+        MENUITEM SEPARATOR
+        MENUITEM "&Detailed Logging",         ID_HELP_DETAILED_LOG
+        MENUITEM "Open &Log Folder",          ID_HELP_OPEN_LOG
+    END
+END
+
+// Accelerator table
+IDR_ACCELERATORS ACCELERATORS
+BEGIN
+    // File operations
+    "O",            ID_FILE_OPEN,           VIRTKEY, CONTROL
+    "P",            ID_FILE_PRINT,          VIRTKEY, CONTROL
+    "E",            ID_FILE_EXPORT,         VIRTKEY, CONTROL
+    VK_F4,          ID_FILE_CLOSE,          VIRTKEY, CONTROL
+
+    // Recent files
+    "1",            ID_MRU_1,               VIRTKEY, ALT
+    "2",            ID_MRU_2,               VIRTKEY, ALT
+    "3",            ID_MRU_3,               VIRTKEY, ALT
+    "4",            ID_MRU_4,               VIRTKEY, ALT
+    "5",            ID_MRU_5,               VIRTKEY, ALT
+    "6",            ID_MRU_6,               VIRTKEY, ALT
+    "7",            ID_MRU_7,               VIRTKEY, ALT
+    "8",            ID_MRU_8,               VIRTKEY, ALT
+    "9",            ID_MRU_9,               VIRTKEY, ALT
+
+    // Edit operations
+    "C",            ID_EDIT_COPY,           VIRTKEY, CONTROL
+    "A",            ID_EDIT_SELECT_ALL,     VIRTKEY, CONTROL
+    "F",            ID_EDIT_FIND,           VIRTKEY, CONTROL
+    VK_F3,          ID_EDIT_FIND_NEXT,      VIRTKEY
+    VK_F3,          ID_EDIT_FIND_PREV,      VIRTKEY, SHIFT
+
+    // Zoom operations - main keyboard
+    VK_OEM_PLUS,    ID_VIEW_ZOOM_IN,        VIRTKEY, CONTROL
+    VK_OEM_PLUS,    ID_VIEW_ZOOM_IN,        VIRTKEY, CONTROL, SHIFT
+    VK_OEM_MINUS,   ID_VIEW_ZOOM_OUT,       VIRTKEY, CONTROL
+    "0",            ID_VIEW_ZOOM_RESET,     VIRTKEY, CONTROL
+
+    // Zoom operations - numeric keypad
+    VK_ADD,         ID_VIEW_ZOOM_IN,        VIRTKEY, CONTROL
+    VK_SUBTRACT,    ID_VIEW_ZOOM_OUT,       VIRTKEY, CONTROL
+    VK_NUMPAD0,     ID_VIEW_ZOOM_RESET,     VIRTKEY, CONTROL
+
+    // View options
+    "W",            ID_VIEW_WRAP,           VIRTKEY, CONTROL
+    VK_F5,          ID_VIEW_REFRESH,        VIRTKEY
+    "G",            ID_VIEW_GOTO,           VIRTKEY, CONTROL
+    VK_OEM_COMMA,   ID_TOOLS_SETTINGS,      VIRTKEY, CONTROL
+
+    // Format selection
+    "T",            ID_FORMAT_TEXT,         VIRTKEY, CONTROL, SHIFT
+    "H",            ID_FORMAT_HEX,          VIRTKEY, CONTROL, SHIFT
+    "S",            ID_FORMAT_STRINGS,       VIRTKEY, CONTROL, SHIFT
+
+    // Bookmark operations
+    VK_F2,          ID_BOOKMARK_TOGGLE,     VIRTKEY, CONTROL
+    VK_F2,          ID_BOOKMARK_NEXT,       VIRTKEY
+    VK_F2,          ID_BOOKMARK_PREV,       VIRTKEY, SHIFT
+    VK_F2,          ID_BOOKMARK_CLEAR,      VIRTKEY, CONTROL, SHIFT
+END
+
+// Version information
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     FVIEW_VERSION_MAJOR, FVIEW_VERSION_MINOR, FVIEW_VERSION_PATCH, 0
+PRODUCTVERSION  FVIEW_VERSION_MAJOR, FVIEW_VERSION_MINOR, FVIEW_VERSION_PATCH, 0
+FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+FILEFLAGS       0x0L
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904E4"
+        BEGIN
+            VALUE "CompanyName",      FVIEW_COMPANY
+            VALUE "FileDescription",  "FView file viewer"
+            VALUE "FileVersion",      FVIEW_VERSION_STRING4
+            VALUE "InternalName",     "fview"
+            VALUE "LegalCopyright",   FVIEW_COPYRIGHT
+            VALUE "OriginalFilename", "fview.exe"
+            VALUE "ProductName",      FVIEW_PRODUCT
+            VALUE "ProductVersion",   FVIEW_VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1252
+    END
+END

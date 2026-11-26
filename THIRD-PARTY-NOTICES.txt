@@ -1,0 +1,31 @@
+Third-party notices for FView
+=============================
+
+FView itself
+------------
+Copyright (c) 2026 Maze Solutions LLC
+MIT License. See LICENSE.
+
+
+Linked into the Windows executables (fview.exe, fviewcli.exe)
+-------------------------------------------------------------
+These libraries are linked statically into the Windows release. Each is
+used under its own license; the full texts are in the licenses folder.
+
+  curl 8.15.0             licenses/curl.txt            curl license (MIT-style)
+  {fmt} 11.0.2            licenses/fmt.txt             MIT
+  nlohmann/json 3.12.0    licenses/nlohmann-json.txt   MIT
+  spdlog 1.15.3           licenses/spdlog.txt          MIT
+  WIL 1.0.250325.1        licenses/wil.txt             MIT
+  zlib 1.3.1              licenses/zlib.txt            zlib license
+
+The versions are those the Windows release was built with, from vcpkg
+(vcpkg.json and its builtin-baseline).
+
+
+Used to build or test, not distributed
+---------------------------------------
+  GoogleTest     the test suite only; test binaries are not part of a release.
+  Qt 6           the Linux GUI links Qt's Widgets and PrintSupport modules
+                 dynamically, from the system's packages, under the LGPL v3.
+                 No Qt binaries are distributed with FView.
