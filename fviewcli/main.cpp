@@ -3,6 +3,7 @@
 // Export uses it too.
 
 #include <chrono>
+#include <exception>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -205,9 +206,9 @@ Outcome run(const fview::CommandLine& commandLine)
   }
   return {.code = result.readErrors.any() ? EXIT_READ_ERRORS : EXIT_WRITTEN, .summary = summary};
 }
-}  // namespace
 
-int main(int argc, char* argv[])
+/// Everything main does; main only keeps an exception from escaping it.
+int runProgram(int argc, char* argv[])
 {
   // UTF-8 arguments: on Windows the manifest's code page makes argv UTF-8 (windows/fview.manifest).
   const std::vector<std::string> args(argv + 1, argv + argc);
@@ -255,4 +256,25 @@ int main(int argc, char* argv[])
     std::cerr << "fviewcli: log in " << logPath.string() << "\n";
   }
   return outcome.code;
+}
+}  // namespace
+
+// An exception that escaped would end the program with no message on Windows and an exit code
+// fviewcli does not document (0xC0000409 there, SIGABRT on Linux). Report it as the error it is.
+// clang-tidy follows a throw through runProgram() without seeing the catch (...) that ends it.
+int main(int argc, char* argv[])  // NOLINT(bugprone-exception-escape)
+{
+  try
+  {
+    return runProgram(argc, argv);
+  }
+  catch (const std::exception& ex)
+  {
+    std::cerr << "fviewcli: " << ex.what() << "\n";
+  }
+  catch (...)
+  {
+    std::cerr << "fviewcli: unexpected error\n";
+  }
+  return EXIT_ERROR;
 }
