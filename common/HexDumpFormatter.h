@@ -49,7 +49,7 @@ private:
   };
   Settings _settings{};
 
-  static constexpr size_t DEFAULT_BYTES_PER_LINE = 32;
+  static constexpr size_t DEFAULT_BYTES_PER_LINE{32};
 
   // Process binary data into hex dump lines (uses _bytesPerLine/_uppercase/_groupBy)
   [[nodiscard]] FormattedBlockList processHexData(const std::vector<uint8_t> &data,

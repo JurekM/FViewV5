@@ -58,10 +58,15 @@ std::shared_ptr<FormattedBlockT<CharT>> makeBlock(uint64_t startOffset,
 }
 }
 
+namespace
+{
+
 template <typename CharT>
 class LineCacheTypedTests : public ::testing::Test
 {
 };
+
+}  // namespace
 
 using CacheCharTypes = ::testing::Types<char, wchar_t>;
 TYPED_TEST_SUITE(LineCacheTypedTests, CacheCharTypes);
@@ -498,7 +503,7 @@ std::shared_ptr<FormattedBlockT<CharT>> bigBlock(uint64_t startOffset, size_t co
   lines.reserve(count);
   for (size_t i{0}; i < count; ++i)
   {
-    std::string text{std::to_string(startOffset / LINE_BYTES + i)};
+    const std::string text{std::to_string(startOffset / LINE_BYTES + i)};
     lines.push_back("L" + std::string(8 - text.size(), '0') + text);
   }
   return makeBlock<CharT>(startOffset, lines);
@@ -561,7 +566,8 @@ namespace
 template <typename CharT>
 std::shared_ptr<FormattedBlockT<CharT>> makeErrorBlock(uint64_t start, uint64_t next)
 {
-  return FormattedBlockT<CharT>::errorBlock(widen<CharT>("Read error"), ByteRange{start, next});
+  return FormattedBlockT<CharT>::errorBlock(widen<CharT>("Read error"), ByteRange{.start = start,
+                                                                                  .next = next});
 }
 
 // What the count must be: one per block holding an error line, by brute force.
@@ -636,7 +642,7 @@ TYPED_TEST(LineCacheTypedTests, ErrorCount_EvictionTakesErrorsWithTheirBlocks)
 
   cache.openBatch();
   cache.addBlock(makeErrorBlock<TypeParam>(205, 400));     // span 400 > 300: the front goes
-  cache.closeBatch(ByteRange{205, 400});
+  cache.closeBatch(ByteRange{.start = 205, .next = 400});
 
   EXPECT_EQ(cache.getErrorLineCount(), countErrorLines(cache));
   EXPECT_LT(cache.getErrorLineCount(), 3U);

@@ -18,23 +18,23 @@ namespace fview
 namespace optionNames
 {
 // Common options (host-provided, may be supported by formatters)
-inline constexpr const char* WRAP = "wrap:bool";
-inline constexpr const char* WIDTH = "width:int";
+inline constexpr const char* WRAP{"wrap:bool"};
+inline constexpr const char* WIDTH{"width:int"};
 
-inline constexpr const char* AUTOWRAP = "*autowrap:bool";  // Runtime-injected, not saved
-inline constexpr const char* AUTOWIDTH = "*autowidth:int"; // Runtime-injected, not saved
+inline constexpr const char* AUTOWRAP{"*autowrap:bool"};   // Runtime-injected, not saved
+inline constexpr const char* AUTOWIDTH{"*autowidth:int"};  // Runtime-injected, not saved
 
 // PlainText-specific
-inline constexpr const char* TAB_WIDTH = "tab-width:int";
-inline constexpr const char* ENCODING = "encoding:str";
+inline constexpr const char* TAB_WIDTH{"tab-width:int"};
+inline constexpr const char* ENCODING{"encoding:str"};
 
 // HexDump-specific
-inline constexpr const char* BYTES_PER_LINE = "bytes-per-line:int";
-inline constexpr const char* UPPERCASE = "uppercase:bool";
-inline constexpr const char* GROUP_BY = "group-by:int";
+inline constexpr const char* BYTES_PER_LINE{"bytes-per-line:int"};
+inline constexpr const char* UPPERCASE{"uppercase:bool"};
+inline constexpr const char* GROUP_BY{"group-by:int"};
 
 // StringsFormatter-specific
-inline constexpr const char* STRINGS_MIN_LENGTH = "min-length:int";
+inline constexpr const char* STRINGS_MIN_LENGTH{"min-length:int"};
 
 
 
@@ -63,7 +63,7 @@ inline void removeRuntimeOptions(std::map<std::string, std::string>& options)
 [[nodiscard]] inline std::pair<std::string_view, std::string_view>
 splitOptionName(std::string_view optionName)
 {
-  auto colonPos = optionName.find(':');
+  auto colonPos{optionName.find(':')};
   if (colonPos == std::string_view::npos)
   {
     return {optionName, ""};
@@ -114,8 +114,8 @@ NumericType convert(const StringType& value, NumericType defaultValue)
     {
       if constexpr (std::is_same_v<StringType, std::wstring>)
       {
-        std::wstring trueValues{L"yYtT1"};
-        std::wstring falseValues{L"nNfF0"};
+        const std::wstring trueValues{L"yYtT1"};
+        const std::wstring falseValues{L"nNfF0"};
         return value.empty() ? defaultValue :
           (trueValues.find(value[0]) != std::wstring::npos) ? true :
           (falseValues.find(value[0]) != std::wstring::npos) ? false :

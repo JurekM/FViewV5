@@ -32,7 +32,7 @@
 namespace
 {
 
-auto emptyWindowTitle{L"FView File Viewer"};
+constexpr const wchar_t* EMPTY_WINDOW_TITLE{L"FView File Viewer"};
 
 struct AboutData
 {
@@ -84,7 +84,7 @@ bool MainWindow::create(HINSTANCE hInstance, int nCmdShow,
   _hwnd = CreateWindowExW(
     0,                                                    // Extended styles
     CLASS_NAME,                                           // Class name
-    emptyWindowTitle,                                     // Window title
+    EMPTY_WINDOW_TITLE,                                   // Window title
     WS_OVERLAPPEDWINDOW,                                  // Style (no horizontal scrollbar)
     CW_USEDEFAULT, CW_USEDEFAULT,                         // Position
     1024, 768,                                            // Size
@@ -132,7 +132,7 @@ bool MainWindow::processMessages()
   BOOL status{};
   MSG msg{};
 
-  auto switchToMe = [this](unsigned message)
+  auto switchToMe{[this](unsigned message)
   {
     if (GetActiveWindow() != _hwnd)
     {
@@ -143,7 +143,7 @@ bool MainWindow::processMessages()
       SetFocus(_hwnd);
     }
     SendMessage(_hwnd, WM_COMMAND, MAKEWPARAM(message, 0), 0);
-  };
+  }};
 
   while (0 < (status = GetMessage(&msg, nullptr, 0, 0)))
   {
@@ -197,7 +197,7 @@ bool MainWindow::processMessages()
              && IsChild(_findBar.getHwnd(), msg.hwnd)
              && !(GetKeyState(VK_CONTROL) < 0 && (msg.wParam == 'C' || msg.wParam == 'A'))
              && TranslateAcceleratorW(_hwnd, _hAccel, &msg))
-    {
+    {  // NOLINT(bugprone-branch-clone): each condition dispatches the message; the order matters
       // An accelerator pressed in the find bar, translated and dispatched
     }
     else if (_findBar.isVisible() && IsDialogMessage(_findBar.getHwnd(), &msg))
@@ -231,7 +231,7 @@ LRESULT CALLBACK MainWindow::windowProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
   if (msg == WM_NCCREATE)
   {
     // Store this pointer in window user data
-    CREATESTRUCT* pCreate{reinterpret_cast<CREATESTRUCT*>(lParam)};
+    const CREATESTRUCT* pCreate{reinterpret_cast<CREATESTRUCT*>(lParam)};
     pThis = static_cast<MainWindow*>(pCreate->lpCreateParams);
     SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(pThis));
     pThis->_hwnd = hwnd;
@@ -261,38 +261,40 @@ LRESULT MainWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 
   using MsgHandler = bool (MainWindow::*)(WPARAM, LPARAM);
   struct MsgEntry { UINT msg; MsgHandler handler; };
-  static const MsgEntry table[] =
+  static const MsgEntry TABLE[]
   {
-    { WM_CREATE,                &MainWindow::onCreate           },
-    { WM_DESTROY,               &MainWindow::onDestroy          },
-    { WM_CLOSE,                 &MainWindow::onClose            },
-    { WM_SIZE,                  &MainWindow::onResize           },
-    { WM_DPICHANGED,            &MainWindow::onDpiChanged       },
-    { WM_TIMER,                 &MainWindow::onTimer            },
-    { WM_COMMAND,               &MainWindow::onCommand          },
-    { WM_INITMENUPOPUP,         &MainWindow::onInitMenuPopup    },
-    { WM_KEYDOWN,               &MainWindow::onKeyDown          },
-    { WM_DROPFILES,             &MainWindow::onDropFiles        },
-    { WM_USER_FILE_OPENED,      &MainWindow::onFileOpened       },
-    { WM_USER_ERROR,            &MainWindow::onError            },
-    { WM_USER_UPDATE_STATUS,    &MainWindow::onUpdateStatus     },
-    { WM_USER_SEARCH_STATUS,    &MainWindow::onSearchStatus     },
-    { WM_USER_STATUS_MESSAGE,   &MainWindow::onStatusMessage    },
-    { WM_USER_SEARCH_PROGRESS,  &MainWindow::onSearchProgress   },
-    { WM_USER_BOOKMARK_CHANGED, &MainWindow::onBookmarkChanged  },
-    { WM_USER_EXPORT_PROGRESS,  &MainWindow::onExportProgress   },
-    { WM_USER_EXPORT_DONE,      &MainWindow::onExportDone       },
-    { WM_USER_PRINT_PROGRESS,   &MainWindow::onPrintProgress    },
-    { WM_USER_PRINT_FINALIZING, &MainWindow::onPrintFinalizing  },
-    { WM_USER_PRINT_DONE,       &MainWindow::onPrintDone        },
+    { .msg = WM_CREATE,                .handler = &MainWindow::onCreate           },
+    { .msg = WM_DESTROY,               .handler = &MainWindow::onDestroy          },
+    { .msg = WM_CLOSE,                 .handler = &MainWindow::onClose            },
+    { .msg = WM_SIZE,                  .handler = &MainWindow::onResize           },
+    { .msg = WM_DPICHANGED,            .handler = &MainWindow::onDpiChanged       },
+    { .msg = WM_TIMER,                 .handler = &MainWindow::onTimer            },
+    { .msg = WM_COMMAND,               .handler = &MainWindow::onCommand          },
+    { .msg = WM_INITMENUPOPUP,         .handler = &MainWindow::onInitMenuPopup    },
+    { .msg = WM_KEYDOWN,               .handler = &MainWindow::onKeyDown          },
+    { .msg = WM_DROPFILES,             .handler = &MainWindow::onDropFiles        },
+    { .msg = WM_USER_FILE_OPENED,      .handler = &MainWindow::onFileOpened       },
+    { .msg = WM_USER_ERROR,            .handler = &MainWindow::onError            },
+    { .msg = WM_USER_UPDATE_STATUS,    .handler = &MainWindow::onUpdateStatus     },
+    { .msg = WM_USER_SEARCH_STATUS,    .handler = &MainWindow::onSearchStatus     },
+    { .msg = WM_USER_STATUS_MESSAGE,   .handler = &MainWindow::onStatusMessage    },
+    { .msg = WM_USER_SEARCH_PROGRESS,  .handler = &MainWindow::onSearchProgress   },
+    { .msg = WM_USER_BOOKMARK_CHANGED, .handler = &MainWindow::onBookmarkChanged  },
+    { .msg = WM_USER_EXPORT_PROGRESS,  .handler = &MainWindow::onExportProgress   },
+    { .msg = WM_USER_EXPORT_DONE,      .handler = &MainWindow::onExportDone       },
+    { .msg = WM_USER_PRINT_PROGRESS,   .handler = &MainWindow::onPrintProgress    },
+    { .msg = WM_USER_PRINT_FINALIZING, .handler = &MainWindow::onPrintFinalizing  },
+    { .msg = WM_USER_PRINT_DONE,       .handler = &MainWindow::onPrintDone        },
   };
 
-  for (const auto& entry : table)
+  for (const auto& entry : TABLE)
   {
     if (entry.msg == msg)
     {
       if ((this->*entry.handler)(wParam, lParam))
+      {
         return 0;
+      }
       break;
     }
   }
@@ -300,7 +302,7 @@ LRESULT MainWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 }
 
 // WM_CREATE handler
-bool MainWindow::onCreate(WPARAM, LPARAM)
+bool MainWindow::onCreate(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   using namespace fview;
 
@@ -314,9 +316,9 @@ bool MainWindow::onCreate(WPARAM, LPARAM)
   }
 
   // Create content window
-  RECT rc;
-  GetClientRect(_hwnd, &rc);
-  if (!_contentWindow.create(_hInstance, _hwnd, 0, 0, rc.right, rc.bottom, _bookmarkPath))
+  RECT rect;
+  GetClientRect(_hwnd, &rect);
+  if (!_contentWindow.create(_hInstance, _hwnd, 0, 0, rect.right, rect.bottom, _bookmarkPath))
   {
     SPDLOG_ERROR("Failed to create content window");
   }
@@ -331,9 +333,12 @@ bool MainWindow::onCreate(WPARAM, LPARAM)
   // applySettings() below — it updates menu checkmarks through the controller
   _menu.initialize(_hwnd,
   {
-    { "text", L"&Text",     L'T', ID_FORMAT_TEXT },
-    { "hex",  L"&Hex Dump", L'H', ID_FORMAT_HEX  },
-    { "strings", L"&Strings", L'S', ID_FORMAT_STRINGS }
+    { .id = "text", .displayName = L"&Text",     .acceleratorKey = L'T',
+      .commandId = ID_FORMAT_TEXT },
+    { .id = "hex",  .displayName = L"&Hex Dump", .acceleratorKey = L'H',
+      .commandId = ID_FORMAT_HEX  },
+    { .id = "strings", .displayName = L"&Strings", .acceleratorKey = L'S',
+      .commandId = ID_FORMAT_STRINGS }
   });
 
   // Apply settings loaded in create()
@@ -360,7 +365,7 @@ bool MainWindow::onCreate(WPARAM, LPARAM)
 
 // WM_CLOSE handler: exit with a job running asks first.
 // Returning true keeps the window; false lets DefWindowProc destroy it.
-bool MainWindow::onClose(WPARAM, LPARAM)
+bool MainWindow::onClose(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   if (!_jobKind)
   {
@@ -377,7 +382,7 @@ bool MainWindow::onClose(WPARAM, LPARAM)
 }
 
 // WM_DESTROY handler
-bool MainWindow::onDestroy(WPARAM, LPARAM)
+bool MainWindow::onDestroy(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   cancelResizeTimer();
   PostQuitMessage(0);
@@ -409,7 +414,7 @@ bool MainWindow::onDpiChanged(WPARAM wParam, LPARAM lParam)
 }
 
 // WM_SIZE handler
-bool MainWindow::onResize(WPARAM, LPARAM)
+bool MainWindow::onResize(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   layoutChildren();
 
@@ -422,10 +427,12 @@ bool MainWindow::onResize(WPARAM, LPARAM)
 }
 
 // WM_TIMER handler
-bool MainWindow::onTimer(WPARAM wParam, LPARAM)
+bool MainWindow::onTimer(WPARAM wParam, LPARAM /*lParam*/)
 {
   if (wParam != WM_RESIZE_TIMER)
+  {
     return false;
+  }
   cancelResizeTimer();
   if (_autowrapEnabled &&
       _contentWindow.getScrollView().getRenderInfo().visibleColumns != _appliedAutowidth)
@@ -455,7 +462,7 @@ bool MainWindow::onInitMenuPopup(WPARAM wParam, LPARAM lParam)
 }
 
 // WM_DROPFILES handler
-bool MainWindow::onDropFiles(WPARAM wParam, LPARAM)
+bool MainWindow::onDropFiles(WPARAM wParam, LPARAM /*lParam*/)
 {
   HDROP hDrop{reinterpret_cast<HDROP>(wParam)};
   wchar_t path[MAX_PATH]{};
@@ -468,7 +475,7 @@ bool MainWindow::onDropFiles(WPARAM wParam, LPARAM)
 }
 
 // WM_USER_BOOKMARK_CHANGED handler
-bool MainWindow::onBookmarkChanged(WPARAM, LPARAM)
+bool MainWindow::onBookmarkChanged(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   updateStatusBar();
   return true;
@@ -481,10 +488,10 @@ void MainWindow::layoutChildren()
     return;
   }
 
-  RECT rc;
-  GetClientRect(_hwnd, &rc);
-  int clientWidth{rc.right};
-  int clientHeight{rc.bottom};
+  RECT rect;
+  GetClientRect(_hwnd, &rect);
+  const int clientWidth{rect.right};
+  int clientHeight{rect.bottom};
 
   // Resize and position status bar at bottom
   _statusBar.onParentResize();
@@ -505,63 +512,63 @@ void MainWindow::layoutChildren()
   // Position content window in remaining space
   if (auto hwnd{_contentWindow.getHwnd()}; hwnd)
   {
-    int contentH{clientHeight - findBarH};
+    const int contentH{clientHeight - findBarH};
     SetWindowPos(hwnd, nullptr, 0, 0, clientWidth, (std::max)(contentH, 0), SWP_NOZORDER);
   }
 }
 
 // WM_COMMAND handler
-bool MainWindow::onCommand(WPARAM wParam, LPARAM)
+bool MainWindow::onCommand(WPARAM wParam, LPARAM /*lParam*/)
 {
   using CmdHandler = void (MainWindow::*)(UINT);
   struct CmdEntry { UINT first; UINT last; CmdHandler handler; };
-  static const CmdEntry table[] =
+  static const CmdEntry TABLE[]
   {
-    { ID_FILE_OPEN,          0,                    &MainWindow::onFileOpen         },
-    { ID_FILE_CLOSE,         0,                    &MainWindow::onFileClose        },
-    { ID_FILE_EXIT,          0,                    &MainWindow::onFileExit         },
-    { ID_FILE_PRINT,         0,                    &MainWindow::onFilePrint        },
-    { ID_FILE_PAGE_SETUP,    0,                    &MainWindow::onFilePageSetup    },
-    { ID_FILE_EXPORT,        0,                    &MainWindow::onFileExport       },
-    { ID_EDIT_COPY,          0,                    &MainWindow::onEditCopy         },
-    { ID_EDIT_SELECT_ALL,    0,                    &MainWindow::onEditSelectAll    },
-    { ID_EDIT_FIND,          0,                    &MainWindow::onFindOpen         },
-    { ID_EDIT_FIND_NEXT,     0,                    &MainWindow::onFindNext         },
-    { ID_EDIT_FIND_PREV,     0,                    &MainWindow::onFindPrev         },
-    { ID_EDIT_FIND_CLOSE,    0,                    &MainWindow::onFindClose        },
-    { ID_EDIT_FIND_MARK_ALL, 0,                    &MainWindow::onFindBookmarkAll  },
-    { ID_EDIT_FIND_STOP,     0,                    &MainWindow::onFindStop         },
-    { ID_EDIT_ERROR_NEXT,    0,                    &MainWindow::onErrorNext        },
-    { ID_EDIT_ERROR_PREV,    0,                    &MainWindow::onErrorPrev        },
-    { ID_FILE_STOP,          0,                    &MainWindow::onFileStop         },
-    { ID_TOOLS_SETTINGS,     0,                    &MainWindow::onSettings         },
+    { .first = ID_FILE_OPEN,           .last = 0,                   .handler = &MainWindow::onFileOpen          },
+    { .first = ID_FILE_CLOSE,          .last = 0,                   .handler = &MainWindow::onFileClose         },
+    { .first = ID_FILE_EXIT,           .last = 0,                   .handler = &MainWindow::onFileExit          },
+    { .first = ID_FILE_PRINT,          .last = 0,                   .handler = &MainWindow::onFilePrint         },
+    { .first = ID_FILE_PAGE_SETUP,     .last = 0,                   .handler = &MainWindow::onFilePageSetup     },
+    { .first = ID_FILE_EXPORT,         .last = 0,                   .handler = &MainWindow::onFileExport        },
+    { .first = ID_EDIT_COPY,           .last = 0,                   .handler = &MainWindow::onEditCopy          },
+    { .first = ID_EDIT_SELECT_ALL,     .last = 0,                   .handler = &MainWindow::onEditSelectAll     },
+    { .first = ID_EDIT_FIND,           .last = 0,                   .handler = &MainWindow::onFindOpen          },
+    { .first = ID_EDIT_FIND_NEXT,      .last = 0,                   .handler = &MainWindow::onFindNext          },
+    { .first = ID_EDIT_FIND_PREV,      .last = 0,                   .handler = &MainWindow::onFindPrev          },
+    { .first = ID_EDIT_FIND_CLOSE,     .last = 0,                   .handler = &MainWindow::onFindClose         },
+    { .first = ID_EDIT_FIND_MARK_ALL,  .last = 0,                   .handler = &MainWindow::onFindBookmarkAll   },
+    { .first = ID_EDIT_FIND_STOP,      .last = 0,                   .handler = &MainWindow::onFindStop          },
+    { .first = ID_EDIT_ERROR_NEXT,     .last = 0,                   .handler = &MainWindow::onErrorNext         },
+    { .first = ID_EDIT_ERROR_PREV,     .last = 0,                   .handler = &MainWindow::onErrorPrev         },
+    { .first = ID_FILE_STOP,           .last = 0,                   .handler = &MainWindow::onFileStop          },
+    { .first = ID_TOOLS_SETTINGS,      .last = 0,                   .handler = &MainWindow::onSettings          },
     // Note: Zoom commands must be contiguous and must match the expectations of zoomFont()
-    { ID_VIEW_ZOOM_IN,       ID_VIEW_ZOOM_RESET,   &MainWindow::zoomFont           },
-    { ID_VIEW_WRAP,          0,                    &MainWindow::onViewWrap         },
-    { ID_VIEW_REFRESH,       0,                    &MainWindow::onRefresh          },
-    { ID_VIEW_GOTO,          0,                    &MainWindow::onGotoOffset       },
-    { ID_VIEW_SHOW_TITLES,   0,                    &MainWindow::onViewShowTitles   },
-    { ID_VIEW_CAPTURE_TITLES,0,                    &MainWindow::onViewCaptureTitles},
-    { ID_VIEW_CLEAR_TITLES,  0,                    &MainWindow::onViewClearTitles  },
-    { ID_HELP_ABOUT,         0,                    &MainWindow::onHelpAbout        },
-    { ID_HELP_OPEN_LOG,      0,                    &MainWindow::onHelpOpenLog      },
-    { ID_HELP_DETAILED_LOG,  0,                    &MainWindow::onHelpDetailedLog  },
+    { .first = ID_VIEW_ZOOM_IN,        .last = ID_VIEW_ZOOM_RESET,  .handler = &MainWindow::zoomFont            },
+    { .first = ID_VIEW_WRAP,           .last = 0,                   .handler = &MainWindow::onViewWrap          },
+    { .first = ID_VIEW_REFRESH,        .last = 0,                   .handler = &MainWindow::onRefresh           },
+    { .first = ID_VIEW_GOTO,           .last = 0,                   .handler = &MainWindow::onGotoOffset        },
+    { .first = ID_VIEW_SHOW_TITLES,    .last = 0,                   .handler = &MainWindow::onViewShowTitles    },
+    { .first = ID_VIEW_CAPTURE_TITLES, .last = 0,                   .handler = &MainWindow::onViewCaptureTitles },
+    { .first = ID_VIEW_CLEAR_TITLES,   .last = 0,                   .handler = &MainWindow::onViewClearTitles   },
+    { .first = ID_HELP_ABOUT,          .last = 0,                   .handler = &MainWindow::onHelpAbout         },
+    { .first = ID_HELP_OPEN_LOG,       .last = 0,                   .handler = &MainWindow::onHelpOpenLog       },
+    { .first = ID_HELP_DETAILED_LOG,   .last = 0,                   .handler = &MainWindow::onHelpDetailedLog   },
 #ifndef NDEBUG
-    { ID_HELP_HEAL_FAULTS,   0,                    &MainWindow::onHelpHealFaults   },
+    { .first = ID_HELP_HEAL_FAULTS,    .last = 0,                   .handler = &MainWindow::onHelpHealFaults    },
 #endif
-    { ID_VIEW_SHOW_GUTTER,   0,                    &MainWindow::onViewShowGutter   },
-    { ID_BOOKMARK_TOGGLE,    0,                    &MainWindow::onBookmarkToggle   },
-    { ID_BOOKMARK_NEXT,      0,                    &MainWindow::onBookmarkNext     },
-    { ID_BOOKMARK_PREV,      0,                    &MainWindow::onBookmarkPrev     },
-    { ID_BOOKMARK_CLEAR,     0,                    &MainWindow::onBookmarkClear    },
-    { ID_BOOKMARK_SAVE,      0,                    &MainWindow::onBookmarkSave     },
-    { ID_FORMAT_BASE,        ID_FORMAT_BASE + 99,  &MainWindow::onFormatMenuCommand},
-    { ID_MRU_BASE,           ID_MRU_LIMIT - 1,     &MainWindow::onMruCommand       },
+    { .first = ID_VIEW_SHOW_GUTTER,    .last = 0,                   .handler = &MainWindow::onViewShowGutter    },
+    { .first = ID_BOOKMARK_TOGGLE,     .last = 0,                   .handler = &MainWindow::onBookmarkToggle    },
+    { .first = ID_BOOKMARK_NEXT,       .last = 0,                   .handler = &MainWindow::onBookmarkNext      },
+    { .first = ID_BOOKMARK_PREV,       .last = 0,                   .handler = &MainWindow::onBookmarkPrev      },
+    { .first = ID_BOOKMARK_CLEAR,      .last = 0,                   .handler = &MainWindow::onBookmarkClear     },
+    { .first = ID_BOOKMARK_SAVE,       .last = 0,                   .handler = &MainWindow::onBookmarkSave      },
+    { .first = ID_FORMAT_BASE,         .last = ID_FORMAT_BASE + 99, .handler = &MainWindow::onFormatMenuCommand },
+    { .first = ID_MRU_BASE,            .last = ID_MRU_LIMIT - 1,    .handler = &MainWindow::onMruCommand        },
   };
 
   bool handled{false};
   const UINT id{LOWORD(wParam)};
-  for (const auto& entry : table)
+  for (const auto& entry : TABLE)
   {
     const UINT last{entry.last ? entry.last : entry.first};
     if (entry.first <= id && id <= last)
@@ -576,10 +583,10 @@ bool MainWindow::onCommand(WPARAM wParam, LPARAM)
 }
 
 // File→Open menu handler
-void MainWindow::onFileOpen(UINT)
+void MainWindow::onFileOpen(UINT /*commandId*/)
 {
   // Initialize OPENFILENAME structure
-  wchar_t szFile[MAX_PATH] = {};
+  wchar_t szFile[MAX_PATH]{{}};
 
   OPENFILENAMEW ofn{};
   ofn.lStructSize = sizeof(OPENFILENAMEW);
@@ -605,7 +612,7 @@ void MainWindow::onFileOpen(UINT)
 void MainWindow::openFileOnStartup(const fview::CommandLine& commandLine)
 {
   std::string note{};
-  auto addNote = [&note](const std::string& text) { note += (note.empty() ? "" : "; ") + text; };
+  auto addNote{[&note](const std::string& text) { note += (note.empty() ? "" : "; ") + text; }};
   if (!_colorsNote.empty())
   {
     addNote(_colorsNote);
@@ -697,7 +704,7 @@ void MainWindow::openFile(const std::wstring& filePath)
 }
 
 // Show settings dialog
-void MainWindow::onSettings(UINT)
+void MainWindow::onSettings(UINT /*commandId*/)
 {
   // Sync mutable state from active components back into _currentSettings.
   // NOTE: appearance is NOT synced back from DisplayStyle. It has no reverse conversion
@@ -706,9 +713,9 @@ void MainWindow::onSettings(UINT)
   // NOTE: Only sync the fields LayoutConfig actually owns; lineSpacing and showHorizontalScrollBar
   // live only in Settings and must not be clobbered by toSettings().
   {
-    const auto lc{_contentWindow.getScrollView().getLayout()};
-    _currentSettings.layout.display.showGutter   = lc.showGutter;
-    _currentSettings.layout.display.topMargin    = static_cast<int>(lc.topMargin);
+    const auto layout{_contentWindow.getScrollView().getLayout()};
+    _currentSettings.layout.display.showGutter   = layout.showGutter;
+    _currentSettings.layout.display.topMargin    = static_cast<int>(layout.topMargin);
   }
   _currentSettings.autowrap = _autowrapEnabled;
 
@@ -722,11 +729,11 @@ void MainWindow::onSettings(UINT)
         [this](HWND owner) -> SettingsDialog::PageResult
         {
           runPageSetup(owner);
-          return {_currentSettings.layout.page, _currentSettings.printer};
+          return {.page = _currentSettings.layout.page, .printer = _currentSettings.printer};
         },
         SettingsDialog::SchemeHost{
-          fview::schemeFolder(_colorsPath),
-          [this](const std::string& message)
+          .folder = fview::schemeFolder(_colorsPath),
+          .report = [this](const std::string& message)
           {
             MessageBeep(MB_ICONEXCLAMATION);
             setStatusMessage(fview::m2w(message));
@@ -748,7 +755,7 @@ void MainWindow::onSettings(UINT)
 }
 
 // WM_USER_FILE_OPENED handler (forwarded from ContentWindow)
-bool MainWindow::onFileOpened(WPARAM, LPARAM)
+bool MainWindow::onFileOpened(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   // Opening a file cancels any search (ContentWindow::openFile()), so the bar is idle again.
   _findBar.setRunning(_contentWindow.isSearchRunning());
@@ -762,7 +769,7 @@ bool MainWindow::onFileOpened(WPARAM, LPARAM)
       // recent-files menu already did for a file that has gone.
       SPDLOG_WARN("File not opened: {}: {}", fview::w2m(metadata.filePath), fview::w2m(metadata.message));
       _currentFilePath.clear();
-      SetWindowTextW(_hwnd, emptyWindowTitle);
+      SetWindowTextW(_hwnd, EMPTY_WINDOW_TITLE);
       const std::wstring name{std::filesystem::path{metadata.filePath}.filename().wstring()};
       setStatusMessage(L"File not opened: " + name
                        + (metadata.message.empty() ? L"" : L" \u2014 " + metadata.message));
@@ -780,7 +787,7 @@ bool MainWindow::onFileOpened(WPARAM, LPARAM)
   }
 
   std::wstring title{L"FView - "};
-  size_t lastSlash{metadata.filePath.find_last_of(L"\\/")};
+  const size_t lastSlash{metadata.filePath.find_last_of(L"\\/")};
   if (lastSlash != std::wstring::npos)
   {
     title += metadata.filePath.substr(lastSlash + 1);
@@ -804,7 +811,7 @@ bool MainWindow::onFileOpened(WPARAM, LPARAM)
 }
 
 // WM_USER_ERROR handler
-bool MainWindow::onError(WPARAM, LPARAM)
+bool MainWindow::onError(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   // The status line and a sound, never a box.
   auto error{_contentWindow.getLastError()};
@@ -818,14 +825,14 @@ bool MainWindow::onError(WPARAM, LPARAM)
 }
 
 // WM_USER_UPDATE_STATUS handler
-bool MainWindow::onUpdateStatus(WPARAM, LPARAM)
+bool MainWindow::onUpdateStatus(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   updateStatusBar();
   return true;
 }
 
 // WM_USER_STATUS_MESSAGE handler: ContentWindow's short-lived text, e.g. a wrap.
-bool MainWindow::onStatusMessage(WPARAM, LPARAM lParam)
+bool MainWindow::onStatusMessage(WPARAM /*wParam*/, LPARAM lParam)
 {
   const std::unique_ptr<std::wstring> message{reinterpret_cast<std::wstring*>(lParam)};
   if (message)
@@ -837,7 +844,7 @@ bool MainWindow::onStatusMessage(WPARAM, LPARAM lParam)
 
 // WM_USER_SEARCH_STATUS handler: what a Find or Mark All came to goes to the status bar's
 // message part, like every other outcome -- not to a label in the Find bar, which has no room for "skipped 2 read errors, first at ...".
-bool MainWindow::onSearchStatus(WPARAM, LPARAM)
+bool MainWindow::onSearchStatus(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   _findBar.setRunning(_contentWindow.isSearchRunning());
   if (const std::wstring status{_contentWindow.getSearchStatus()}; !status.empty())
@@ -848,7 +855,7 @@ bool MainWindow::onSearchStatus(WPARAM, LPARAM)
 }
 
 // WM_USER_SEARCH_PROGRESS handler: the Find bar's progress field, first after 1 s, then each 1 s
-bool MainWindow::onSearchProgress(WPARAM, LPARAM)
+bool MainWindow::onSearchProgress(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   _findBar.setProgress(_contentWindow.getSearchProgress());
   return true;
@@ -856,7 +863,7 @@ bool MainWindow::onSearchProgress(WPARAM, LPARAM)
 
 bool MainWindow::onKeyDown(WPARAM wParam, LPARAM lParam)
 {
-  if (wParam == 'F' && (GetKeyState(VK_CONTROL) & 0x8000))
+  if (wParam == 'F' && GetKeyState(VK_CONTROL) < 0)
   {
     onFindOpen(ID_EDIT_FIND);
     return true;
@@ -864,7 +871,7 @@ bool MainWindow::onKeyDown(WPARAM wParam, LPARAM lParam)
 
   if (wParam == VK_F3 && _findBar.isVisible())
   {
-    if (GetKeyState(VK_SHIFT) & 0x8000)
+    if (GetKeyState(VK_SHIFT) < 0)
     {
       onFindPrev(ID_EDIT_FIND_PREV);
     }
@@ -920,9 +927,9 @@ bool MainWindow::saveSettings(const std::filesystem::path& settingsPath)
   // NOTE: Only sync the fields LayoutConfig actually owns; lineSpacing and showHorizontalScrollBar
   // live only in Settings and must not be clobbered by toSettings().
   {
-    const auto lc{_contentWindow.getScrollView().getLayout()};
-    _currentSettings.layout.display.showGutter   = lc.showGutter;
-    _currentSettings.layout.display.topMargin    = static_cast<int>(lc.topMargin);
+    const auto layout{_contentWindow.getScrollView().getLayout()};
+    _currentSettings.layout.display.showGutter   = layout.showGutter;
+    _currentSettings.layout.display.topMargin    = static_cast<int>(layout.topMargin);
   }
   _currentSettings.autowrap = _autowrapEnabled;
 
@@ -974,11 +981,11 @@ void MainWindow::switchFormatter(const std::string& formatterName)
   // LineCache::find uses inRange semantics, so renderLines snaps topOffset to the
   // containing line's actual start automatically.
   static constexpr size_t LEAD_BYTES{4096};
-  uint64_t startOffset{LEAD_BYTES < renderInfo.topOffset ? renderInfo.topOffset - LEAD_BYTES : 0};
+  const uint64_t startOffset{LEAD_BYTES < renderInfo.topOffset ? renderInfo.topOffset - LEAD_BYTES : 0};
   // Cover from startOffset to at least nextOffset (the byte after the last rendered line
   // under the old formatter). If nextOffset is not yet known (no render done), fall back
   // to two chunks so the lead region plus one full read chunk are always present.
-  size_t totalBytes{startOffset < renderInfo.nextOffset
+  const size_t totalBytes{startOffset < renderInfo.nextOffset
                     ? static_cast<size_t>(renderInfo.nextOffset - startOffset)
                     : LEAD_BYTES * 2};
   _contentWindow.refreshData(startOffset, 0, totalBytes);
@@ -1082,7 +1089,7 @@ void MainWindow::refreshFormattedData()
 
 void MainWindow::zoomFont(UINT commandId)
 {
-  bool changed{commandId == ID_VIEW_ZOOM_IN    ? _contentWindow.getDisplayStyle().increaseFontSize() :
+  const bool changed{commandId == ID_VIEW_ZOOM_IN    ? _contentWindow.getDisplayStyle().increaseFontSize() :
                commandId == ID_VIEW_ZOOM_OUT   ? _contentWindow.getDisplayStyle().decreaseFontSize() :
                commandId == ID_VIEW_ZOOM_RESET ? _contentWindow.getDisplayStyle().resetFontSize() :
                false};
@@ -1158,13 +1165,13 @@ void MainWindow::onMruCommand(UINT commandId)
   const int mruIndex{static_cast<int>(commandId - ID_MRU_BASE)};
   if (0 <= mruIndex && mruIndex < static_cast<int>(_currentSettings.recentFiles.size()))
   {
-    std::wstring filePath{fview::m2w(_currentSettings.recentFiles[mruIndex])};
+    const std::wstring filePath{fview::m2w(_currentSettings.recentFiles[mruIndex])};
     if (GetFileAttributesW(filePath.c_str()) == INVALID_FILE_ATTRIBUTES)
     {
       auto lastError{GetLastError()};
       SPDLOG_WARN("MRU file not opened, error={}(0x{:X}) file={}", lastError, lastError, fview::w2m(filePath));
-      std::filesystem::path path{filePath};
-      std::wstring name{path.filename().wstring()};
+      const std::filesystem::path path{filePath};
+      const std::wstring name{path.filename().wstring()};
       setStatusMessage(L"File not opened: " + name);
       MessageBeep(MB_ICONEXCLAMATION);
       _currentSettings.recentFiles.erase(_currentSettings.recentFiles.begin() + mruIndex);
@@ -1183,7 +1190,7 @@ void MainWindow::onMruCommand(UINT commandId)
   }
 }
 
-void MainWindow::onFileClose(UINT)
+void MainWindow::onFileClose(UINT /*commandId*/)
 {
   if (!_currentFilePath.empty())
   {
@@ -1191,13 +1198,13 @@ void MainWindow::onFileClose(UINT)
     _contentWindow.closeFile();
     _currentFilePath.clear();
 
-    SetWindowTextW(_hwnd, emptyWindowTitle);
+    SetWindowTextW(_hwnd, EMPTY_WINDOW_TITLE);
     setStatusMessage(fview::m2w(fview::readyMessage()));
     updateStatusBar();
   }
 }
 
-void MainWindow::onFilePrint(UINT)
+void MainWindow::onFilePrint(UINT /*commandId*/)
 {
   if (_currentFilePath.empty() || _jobKind)
   {
@@ -1260,7 +1267,7 @@ void MainWindow::finishedJob()
 }
 
 // File > Stop: the job ends, and says how when its Done notice arrives ("Print cancelled").
-void MainWindow::onFileStop(UINT)
+void MainWindow::onFileStop(UINT /*commandId*/)
 {
   if (!_jobKind)
   {
@@ -1277,7 +1284,7 @@ void MainWindow::onFileStop(UINT)
   }
 }
 
-void MainWindow::onFilePageSetup(UINT)
+void MainWindow::onFilePageSetup(UINT /*commandId*/)
 {
   runPageSetup(_hwnd);
 }
@@ -1363,13 +1370,13 @@ bool MainWindow::onPrintProgress(WPARAM wParam, LPARAM lParam)
   return true;
 }
 
-bool MainWindow::onPrintFinalizing(WPARAM, LPARAM)
+bool MainWindow::onPrintFinalizing(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
   setStatusMessage(fview::m2w(fview::printFinishingMessage()));
   return true;
 }
 
-bool MainWindow::onPrintDone(WPARAM wParam, LPARAM)
+bool MainWindow::onPrintDone(WPARAM wParam, LPARAM /*lParam*/)
 {
   if (!_printJob)
   {
@@ -1386,7 +1393,7 @@ bool MainWindow::onPrintDone(WPARAM wParam, LPARAM)
   return true;
 }
 
-void MainWindow::onFileExport(UINT)
+void MainWindow::onFileExport(UINT /*commandId*/)
 {
   if (_currentFilePath.empty() || _jobKind)
   {
@@ -1481,7 +1488,7 @@ bool MainWindow::onExportProgress(WPARAM wParam, LPARAM lParam)
   return true;
 }
 
-bool MainWindow::onExportDone(WPARAM wParam, LPARAM)
+bool MainWindow::onExportDone(WPARAM wParam, LPARAM /*lParam*/)
 {
   if (!_exportJob)
   {
@@ -1497,7 +1504,7 @@ bool MainWindow::onExportDone(WPARAM wParam, LPARAM)
   return true;
 }
 
-void MainWindow::onRefresh(UINT)
+void MainWindow::onRefresh(UINT /*commandId*/)
 {
   auto offset{_contentWindow.getScrollView().getRenderInfo().topOffset};
   if (!_currentFilePath.empty())
@@ -1509,7 +1516,7 @@ void MainWindow::onRefresh(UINT)
   }
 }
 
-void MainWindow::onGotoOffset(UINT)
+void MainWindow::onGotoOffset(UINT /*commandId*/)
 {
   if (_currentFilePath.empty())
   {
@@ -1531,7 +1538,7 @@ void MainWindow::onGotoOffset(UINT)
 // Help menu handlers
 //=============================================================================
 
-void MainWindow::onViewShowTitles(UINT)
+void MainWindow::onViewShowTitles(UINT /*commandId*/)
 {
   // Persists on the spot, the same shape and reasoning as View > Show Gutter: a menu toggle
   // made permanent only by opening an unrelated dialog and accepting it is undiscoverable.
@@ -1540,7 +1547,7 @@ void MainWindow::onViewShowTitles(UINT)
   applyTitles();
 }
 
-void MainWindow::onViewCaptureTitles(UINT)
+void MainWindow::onViewCaptureTitles(UINT /*commandId*/)
 {
   std::string text{_contentWindow.getSelectionText()};
   if (text.empty())
@@ -1600,7 +1607,7 @@ void MainWindow::onViewCaptureTitles(UINT)
   setStatusMessage(std::to_wstring(_currentSettings.titles.size()) + L" title(s) saved");
 }
 
-void MainWindow::onViewClearTitles(UINT)
+void MainWindow::onViewClearTitles(UINT /*commandId*/)
 {
   // The titles go; the two show-flags stay. They are preferences — "show titles when I have
   // them" — and clearing data should not silently rewrite a preference, or the next capture
@@ -1617,7 +1624,7 @@ void MainWindow::applyTitles()
   _contentWindow.setTitles(_currentSettings.titles, _currentSettings.layout.display.showTitles);
 }
 
-void MainWindow::onViewShowGutter(UINT)
+void MainWindow::onViewShowGutter(UINT /*commandId*/)
 {
   // The checkmark is set when the View menu opens (MenuController, PopupState), not here:
   // the Display tab's checkbox can change this flag too, and a mark pushed only from here
@@ -1627,9 +1634,10 @@ void MainWindow::onViewShowGutter(UINT)
   saveSettings(_settingsPath);
 }
 
-void MainWindow::onHelpAbout(UINT)
+void MainWindow::onHelpAbout(UINT /*commandId*/)
 {
-  AboutData data{versionString, _settingsPath, _bookmarkPath, _colorsPath, _logPath};
+  AboutData data{.version = _versionString, .settingsPath = _settingsPath,
+                 .bookmarkPath = _bookmarkPath, .colorsPath = _colorsPath, .logfilePath = _logPath};
   DialogBoxParamW(_hInstance, MAKEINTRESOURCEW(IDD_ABOUT), _hwnd,
                   aboutDialogProc, reinterpret_cast<LPARAM>(&data));
 }
@@ -1672,7 +1680,7 @@ INT_PTR CALLBACK MainWindow::aboutDialogProc(HWND hwnd, UINT msg, WPARAM wParam,
 // The folder, not the file: a complaint about an earlier session needs that session's log,
 // and the folder shows every one still kept (fview::SESSION_LOG_RETENTION), with this
 // session's selected.
-void MainWindow::onHelpOpenLog(UINT)
+void MainWindow::onHelpOpenLog(UINT /*commandId*/)
 {
   if (_logPath.empty() || !std::filesystem::exists(_logPath))
   {
@@ -1688,7 +1696,7 @@ void MainWindow::onHelpOpenLog(UINT)
 
 // Session only: a diagnostic switch, not a preference, so it is
 // never saved and every start begins at the --log-level the process was given.
-void MainWindow::onHelpDetailedLog(UINT)
+void MainWindow::onHelpDetailedLog(UINT /*commandId*/)
 {
   fview::setDetailedLogging(!fview::isDetailedLogging());
   CheckMenuItem(GetMenu(_hwnd), ID_HELP_DETAILED_LOG,
@@ -1712,17 +1720,17 @@ void MainWindow::onHelpHealFaults(UINT)
 // Edit menu handlers
 //=============================================================================
 
-void MainWindow::onEditCopy(UINT)
+void MainWindow::onEditCopy(UINT /*commandId*/)
 {
   _contentWindow.copyToClipboard();
 }
 
-void MainWindow::onEditSelectAll(UINT)
+void MainWindow::onEditSelectAll(UINT /*commandId*/)
 {
   _contentWindow.selectAll();
 }
 
-void MainWindow::onFindOpen(UINT)
+void MainWindow::onFindOpen(UINT /*commandId*/)
 {
   if (!_findBar.isVisible())
   {
@@ -1732,7 +1740,7 @@ void MainWindow::onFindOpen(UINT)
   _findBar.focusEdit();
 }
 
-void MainWindow::onFindClose(UINT)
+void MainWindow::onFindClose(UINT /*commandId*/)
 {
   if (_findBar.isVisible())
   {
@@ -1753,39 +1761,39 @@ void MainWindow::onSearchStarted()
   SetFocus(_hwnd);
 }
 
-void MainWindow::onFindNext(UINT)
+void MainWindow::onFindNext(UINT /*commandId*/)
 {
   if (_contentWindow.isSearchRunning())
   {
     return;
   }
-  if (std::wstring query{_findBar.isVisible() ? _findBar.getQuery() : L""}; !query.empty())
+  if (const std::wstring query{_findBar.isVisible() ? _findBar.getQuery() : L""}; !query.empty())
   {
     _contentWindow.searchFindNext(query, _findBar.isCaseSensitive());
     onSearchStarted();
   }
 }
 
-void MainWindow::onFindPrev(UINT)
+void MainWindow::onFindPrev(UINT /*commandId*/)
 {
   if (_contentWindow.isSearchRunning())
   {
     return;
   }
-  if (std::wstring query{_findBar.isVisible() ? _findBar.getQuery() : L""}; !query.empty())
+  if (const std::wstring query{_findBar.isVisible() ? _findBar.getQuery() : L""}; !query.empty())
   {
     _contentWindow.searchFindPrev(query, _findBar.isCaseSensitive());
     onSearchStarted();
   }
 }
 
-void MainWindow::onFindBookmarkAll(UINT)
+void MainWindow::onFindBookmarkAll(UINT /*commandId*/)
 {
   if (_contentWindow.isSearchRunning())
   {
     return;
   }
-  if (std::wstring query{_findBar.isVisible() ? _findBar.getQuery() : L""}; !query.empty())
+  if (const std::wstring query{_findBar.isVisible() ? _findBar.getQuery() : L""}; !query.empty())
   {
     _contentWindow.searchBookmarkAll(query, _findBar.isCaseSensitive());
     onSearchStarted();
@@ -1796,7 +1804,7 @@ void MainWindow::onFindBookmarkAll(UINT)
 
 // The bar's Stop, Alt+S, and the first Escape while a search runs: the search ends, the query
 // and the bar stay, and the message part says so.
-void MainWindow::onFindStop(UINT)
+void MainWindow::onFindStop(UINT /*commandId*/)
 {
   if (!_contentWindow.isSearchRunning())
   {
@@ -1813,18 +1821,18 @@ void MainWindow::onFindStop(UINT)
 // Short command handlers (one-liners not worthy of their own section)
 //=============================================================================
 
-void MainWindow::onFileExit(UINT)        { PostMessage(_hwnd, WM_CLOSE, 0, 0); }
+void MainWindow::onFileExit(UINT /*commandId*/)        { PostMessage(_hwnd, WM_CLOSE, 0, 0); }
 // A user action that changes every line on screen, so it gets an info line; the width
 // changes a resize brings are debug (applyAutowrapState()).
-void MainWindow::onViewWrap(UINT)
+void MainWindow::onViewWrap(UINT /*commandId*/)
 {
   SPDLOG_INFO("Wrap: {}", _autowrapEnabled ? "off" : "on");
   autowrapOption(!_autowrapEnabled);
 }
-void MainWindow::onBookmarkToggle(UINT)  { _contentWindow.bookmarkToggle(); }
-void MainWindow::onBookmarkNext(UINT)    { _contentWindow.bookmarkNext(); }
-void MainWindow::onErrorNext(UINT)       { _contentWindow.errorNext(); }
-void MainWindow::onErrorPrev(UINT)       { _contentWindow.errorPrev(); }
-void MainWindow::onBookmarkPrev(UINT)    { _contentWindow.bookmarkPrev(); }
-void MainWindow::onBookmarkClear(UINT)   { _contentWindow.bookmarkClear(); }
-void MainWindow::onBookmarkSave(UINT)    { _contentWindow.bookmarkToggleSave(); }
+void MainWindow::onBookmarkToggle(UINT /*commandId*/)  { _contentWindow.bookmarkToggle(); }
+void MainWindow::onBookmarkNext(UINT /*commandId*/)    { _contentWindow.bookmarkNext(); }
+void MainWindow::onErrorNext(UINT /*commandId*/)       { _contentWindow.errorNext(); }
+void MainWindow::onErrorPrev(UINT /*commandId*/)       { _contentWindow.errorPrev(); }
+void MainWindow::onBookmarkPrev(UINT /*commandId*/)    { _contentWindow.bookmarkPrev(); }
+void MainWindow::onBookmarkClear(UINT /*commandId*/)   { _contentWindow.bookmarkClear(); }
+void MainWindow::onBookmarkSave(UINT /*commandId*/)    { _contentWindow.bookmarkToggleSave(); }

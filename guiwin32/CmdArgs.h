@@ -9,7 +9,8 @@
 
 #include "Helpers.h"  // w2m
 
-namespace fview {
+namespace fview
+{
 
 /// @brief The arguments of @p fullCommandLine -- GetCommandLineW()'s, program name included --
 ///        as UTF-8, without the program name.

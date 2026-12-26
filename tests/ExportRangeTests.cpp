@@ -5,7 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstdio>
+#include <format>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -25,11 +25,9 @@ constexpr uint64_t LINE_BYTES{10};  // "line 0042\n"
 std::string numberedLines(size_t count = LINE_COUNT)
 {
   std::string text{};
-  char line[32]{};
   for (size_t i{0}; i < count; ++i)
   {
-    std::snprintf(line, sizeof(line), "line %04zu\n", i);
-    text += line;
+    text += std::format("line {:04}\n", i);
   }
   return text;
 }
@@ -41,7 +39,7 @@ std::string linesFrom(size_t first, size_t count)
 }
 
 /// A Manager reading @p content from memory, already started, as exportRange() expects.
-Manager startedOn(const std::string& content, std::vector<uint64_t> faults = {})
+Manager startedOn(const std::string& content, const std::vector<uint64_t>& faults = {})
 {
   auto buffer{std::make_shared<const std::string>(content)};
   Manager manager{[buffer, faults](const std::string&) -> std::unique_ptr<ChunkReader>
@@ -96,7 +94,7 @@ TEST(MemoryChunkReaderTests, ReadersShareTheBufferWithoutSharingAPosition)
   MemoryChunkReader two{buffer};
   (void)one.open("", 0);
   (void)two.open("", 4);
-  auto text = [](const ChunkPtr& chunk) { return std::string(chunk->data.begin(), chunk->data.end()); };
+  auto text{[](const ChunkPtr& chunk) { return std::string(chunk->data.begin(), chunk->data.end()); }};
   EXPECT_EQ("ef", text(two.read(2)));
   EXPECT_EQ("ab", text(one.read(2))) << "reading the second did not move the first";
   EXPECT_EQ("cd", text(one.read(2)));
@@ -259,11 +257,9 @@ TEST(ExportRangeTests, ReadError_IsAnErrorLine_AndTheExportCarriesOn)
   // Three chunks in either build (4 KB Debug, 4 MB Release), so the fault in the second has
   // readable data on both sides of it -- in memory, so a 12 MB input costs nothing.
   std::string content{};
-  char line[32]{};
   for (size_t i{0}; content.size() < 3 * Manager::DEFAULT_CHUNK_SIZE; ++i)
   {
-    std::snprintf(line, sizeof(line), "line %09zu\n", i);
-    content += line;
+    content += std::format("line {:09}\n", i);
   }
   const std::string lastLine{content.substr(content.rfind("line "))};
 
@@ -326,11 +322,9 @@ private:
 std::string threeChunks()
 {
   std::string content{};
-  char line[32]{};
   for (size_t i{0}; content.size() < 3 * Manager::DEFAULT_CHUNK_SIZE; ++i)
   {
-    std::snprintf(line, sizeof(line), "line %09zu\n", i);
-    content += line;
+    content += std::format("line {:09}\n", i);
   }
   return content;
 }

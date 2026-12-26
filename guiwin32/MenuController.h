@@ -18,10 +18,10 @@ public:
   /// @brief Formatter metadata for menu building
   struct FormatterInfo
   {
-    std::string id;              // "text", "hex"
-    std::wstring displayName;    // L"Text", L"Hex Dump"
-    wchar_t acceleratorKey;      // L'T', L'H'
-    int commandId;               // ID_FORMAT_TEXT, ID_FORMAT_HEX
+    std::string id{};              // "text", "hex"
+    std::wstring displayName{};    // L"Text", L"Hex Dump"
+    wchar_t acceleratorKey{0};      // L'T', L'H'
+    int commandId{0};               // ID_FORMAT_TEXT, ID_FORMAT_HEX
   };
 
   /// @brief Snapshot of the state that drives popup enable/disable decisions

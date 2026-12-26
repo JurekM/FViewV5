@@ -82,6 +82,7 @@ constexpr int COMB_LABEL_COLUMNS{22};
 ///          the shortest visible mark.
 [[nodiscard]] int millimetresToPixels(float millimetres, int dpi)
 {
+  // NOLINTNEXTLINE(bugprone-incorrect-roundings): a length, never negative
   return std::max(1, static_cast<int>((millimetres * static_cast<float>(dpi) / MM_PER_INCH)
                                       + 0.5F));
 }
@@ -119,15 +120,16 @@ void applyPhysicalDashes(QPen& pen, float onMm, float offMm, int dpi)
 
 [[nodiscard]] int toPixels(float inches, int dpi)
 {
+  // NOLINTNEXTLINE(bugprone-incorrect-roundings): a length, never negative
   return static_cast<int>((inches * static_cast<float>(dpi)) + 0.5F);
 }
 
 [[nodiscard]] fview::Margins toMargins(const QMarginsF& margins)
 {
-  return fview::Margins{static_cast<float>(margins.left()),
-                        static_cast<float>(margins.top()),
-                        static_cast<float>(margins.right()),
-                        static_cast<float>(margins.bottom())};
+  return fview::Margins{.left = static_cast<float>(margins.left()),
+                        .top = static_cast<float>(margins.top()),
+                        .right = static_cast<float>(margins.right()),
+                        .bottom = static_cast<float>(margins.bottom())};
 }
 
 void drawBox(QPainter& painter, const QRect& box, Qt::PenStyle style, int grey, int dpi)
@@ -191,7 +193,7 @@ void drawWidthComb(QPainter& painter, const QtPrintEngine& engine, int dpi)
   const std::string headingText{indent
                                 + "line width comb - same ink, same pass, width is the "
                                   "only variable:"};
-  const fview::FormattedLine heading{fview::LineInformation{}, headingText};
+  const fview::FormattedLine heading{.information = fview::LineInformation{}, .text = headingText};
   engine.paintBodyLine(painter, heading, firstRow, false);
 
   const int lengthPx{millimetresToPixels(COMB_LENGTH_MM, dpi)};
@@ -207,7 +209,7 @@ void drawWidthComb(QPainter& painter, const QtPrintEngine& engine, int dpi)
                                              / static_cast<double>(0 < dpi ? dpi : 1))
                                 .substr(0, 5)
                             + " mm"};
-    const fview::FormattedLine line{fview::LineInformation{}, label};
+    const fview::FormattedLine line{.information = fview::LineInformation{}, .text = label};
     engine.paintBodyLine(painter, line, row, false);
 
     // Vertically centred in its own row, so the segments sit on an even ladder and two
@@ -335,7 +337,7 @@ bool printTestPage(QWidget* parent, QPageLayout& sessionLayout,
                       engine.layout().bodyBottomPx - engine.layout().bodyTopPx);
   for (size_t index{0}; index < body.size(); ++index)
   {
-    const fview::FormattedLine line{fview::LineInformation{}, body[index]};
+    const fview::FormattedLine line{.information = fview::LineInformation{}, .text = body[index]};
     engine.paintBodyLine(painter, line, static_cast<int>(index), false);
   }
   drawWidthComb(painter, engine, dpi);

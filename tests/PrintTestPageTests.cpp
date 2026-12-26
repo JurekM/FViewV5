@@ -23,9 +23,9 @@ fview::TestPageFacts makeFacts()
   facts.paperHeightPx = 6600;
   facts.printWidthPx = 4200;
   facts.printHeightPx = 5700;
-  facts.requested = fview::Margins{0.40F, 0.40F, 0.40F, 0.40F};
-  facts.minimum = fview::Margins{0.16F, 0.16F, 0.16F, 0.16F};
-  facts.effective = fview::Margins{0.40F, 0.40F, 0.40F, 0.40F};
+  facts.requested = fview::Margins{.left = 0.40F, .top = 0.40F, .right = 0.40F, .bottom = 0.40F};
+  facts.minimum = fview::Margins{.left = 0.16F, .top = 0.16F, .right = 0.16F, .bottom = 0.16F};
+  facts.effective = fview::Margins{.left = 0.40F, .top = 0.40F, .right = 0.40F, .bottom = 0.40F};
   facts.linesPerPage = 66;
   facts.charsPerLine = 96;
   facts.boxLinePixels = 2;
@@ -189,8 +189,8 @@ TEST(PrintTestPageTests, RingRowIsWellFormedWhenRequestedIsTighterThanMinimum)
   // undercuts many printers. marginRowMm() then computes (requested - minimum), which goes
   // negative on that side.
   fview::TestPageFacts facts{makeFacts()};
-  facts.requested = fview::Margins{0.40F, 0.40F, 0.10F, 0.10F};
-  facts.minimum   = fview::Margins{0.16F, 0.16F, 0.25F, 0.25F};
+  facts.requested = fview::Margins{.left = 0.40F, .top = 0.40F, .right = 0.10F, .bottom = 0.10F};
+  facts.minimum   = fview::Margins{.left = 0.16F, .top = 0.16F, .right = 0.25F, .bottom = 0.25F};
 
   const auto legend{fview::testPageLegend(facts)};
   const auto ring{std::find_if(legend.begin(), legend.end(),

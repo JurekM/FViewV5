@@ -129,7 +129,7 @@ struct PrinterSettings
 // Formatting settings with type-suffixed options
 struct FormattingSettings
 {
-  std::map<std::string, std::string> options;  // "name:type" -> "value"
+  std::map<std::string, std::string> options{};  // "name:type" -> "value"
   // Note: formatterType is the map key in Settings::formatting, not stored here
 
   auto operator<=>(const FormattingSettings&) const = default;
@@ -141,7 +141,7 @@ struct FormattingSettings
 ///          Both print engines stack titles at fixed intervals, so there is no offset.
 struct Title
 {
-  std::string text;
+  std::string text{};
 
   auto operator<=>(const Title&) const = default;
 };
@@ -155,18 +155,18 @@ struct Settings
   ///          line spacing), the colours file the ink (ColorSchemes.h). toJson() writes the
   ///          type only, and fromJson() sets the ink to the FView scheme, so a colour can
   ///          reach this struct only through the colours file.
-  style::Appearance appearance;
-  LayoutSettings layout;
+  style::Appearance appearance{};
+  LayoutSettings layout{};
   bool autowrap{false};
   std::string defaultFormatter{"text"};
-  std::map<std::string, FormattingSettings> formatting;
+  std::map<std::string, FormattingSettings> formatting{};
   /// The titles printed above the body, captured from a selection via
   /// View > Save Selection as Titles. One set, not named sets: the group model this
   /// replaced was never reachable from any UI on either platform, so no user could hold data
   /// in it.
-  std::vector<Title> titles;
-  std::vector<std::string> recentFiles;  // UTF-8 paths, most-recent first, max ID_MRU_MAX
-  PrinterSettings printer;
+  std::vector<Title> titles{};
+  std::vector<std::string> recentFiles{};  // UTF-8 paths, most-recent first, max ID_MRU_MAX
+  PrinterSettings printer{};
 
   // JSON serialization
   [[nodiscard]] nlohmann::json toJson() const;

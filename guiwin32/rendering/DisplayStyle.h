@@ -21,8 +21,8 @@ public:
   /// Non-owning view of a pre-created pair. Raw pointers, matching the getters it replaces.
   struct BrushPair
   {
-    ID2D1SolidColorBrush* foreground;
-    ID2D1SolidColorBrush* background;
+    ID2D1SolidColorBrush* foreground{nullptr};
+    ID2D1SolidColorBrush* background{nullptr};
   };
 
   // Create/recreate device-dependent resources
@@ -125,34 +125,34 @@ private:
 
   struct OwnedPair
   {
-    wil::com_ptr<ID2D1SolidColorBrush> foreground;
-    wil::com_ptr<ID2D1SolidColorBrush> background;
+    wil::com_ptr<ID2D1SolidColorBrush> foreground{};
+    wil::com_ptr<ID2D1SolidColorBrush> background{};
   };
 
   // Device-dependent resources (recreated on device lost)
   // Four formats indexed by (bold << 1) | italic.
-  std::array<wil::com_ptr<IDWriteTextFormat>, 4> _textFormats;
+  std::array<wil::com_ptr<IDWriteTextFormat>, 4> _textFormats{};
 
   /// Indexed by StateSet::to_ulong().
-  std::array<OwnedPair, 1U << fview::style::ELEMENT_COUNT> _composed;
+  std::array<OwnedPair, 1U << fview::style::ELEMENT_COUNT> _composed{};
   std::array<OwnedPair, static_cast<size_t>(Area::Count)>  _areas;
 
   // Font size limits and scaling
-  static constexpr float MIN_FONT_SIZE{6.0f};
-  static constexpr float MAX_FONT_SIZE{72.0f};
-  static constexpr float FONT_SCALE_FACTOR{1.1f};  // 10% per step
+  static constexpr float MIN_FONT_SIZE{6.0F};
+  static constexpr float MAX_FONT_SIZE{72.0F};
+  static constexpr float FONT_SCALE_FACTOR{1.1F};  // 10% per step
 
   // Style settings (device-independent - persist across device lost)
   fview::style::Surface _surface{fview::style::createDefaultAppearance().display.body};
   std::wstring _fontName{L"Consolas"};
-  float _fontSize{10.0f};
-  float _configuredFontSize{10.0f};  // Default size for reset
+  float _fontSize{10.0F};
+  float _configuredFontSize{10.0F};  // Default size for reset
   bool _settingsApplied{false};      // the font is logged only once it is the configured one
 
   // Line spacing multiplier (device-independent)
-  float _lineSpacing{1.2f};
+  float _lineSpacing{1.2F};
 
   // Calculated metrics (device-independent)
-  float _lineHeight{0.0f};
-  float _charWidth{0.0f};
+  float _lineHeight{0.0F};
+  float _charWidth{0.0F};
 };

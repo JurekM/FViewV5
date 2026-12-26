@@ -9,14 +9,50 @@ namespace fview
 {
 namespace
 {
-// Callback function for writing data received from curl
-size_t writeCallback(void* contents, size_t size, size_t nmemb, std::vector<uint8_t>* data)
+// Appends what curl received to the std::vector<uint8_t> given as CURLOPT_WRITEDATA. The
+// signature is curl_write_callback's exactly: curl calls it through that type.
+size_t writeCallback(char* contents, size_t size, size_t nmemb, void* userData)
 {
   const size_t totalSize{size * nmemb};
-  const auto* bytes{static_cast<const uint8_t*>(contents)};
+  auto* data{static_cast<std::vector<uint8_t>*>(userData)};
 
-  data->insert(data->end(), bytes, bytes + totalSize);
+  data->insert(data->end(), contents, contents + totalSize);
   return totalSize;
+}
+
+// curl_easy_setopt() and curl_easy_getinfo() take their value through a C variadic, which
+// checks nothing: a value of the wrong type compiles and is undefined behaviour (an int where
+// curl reads a long is one on 64-bit Linux). These accept only the types curl documents for
+// each kind of option, and are the one place the variadics are called.
+CURLcode setOption(CURL* curl, CURLoption option, long value)
+{
+  return curl_easy_setopt(curl, option, value);  // NOLINT(*-vararg)
+}
+
+CURLcode setOption(CURL* curl, CURLoption option, const char* value)
+{
+  return curl_easy_setopt(curl, option, value);  // NOLINT(*-vararg)
+}
+
+CURLcode setOption(CURL* curl, CURLoption option, void* value)
+{
+  return curl_easy_setopt(curl, option, value);  // NOLINT(*-vararg)
+}
+
+CURLcode setOption(CURL* curl, CURLoption option, curl_write_callback value)
+{
+  return curl_easy_setopt(curl, option, value);  // NOLINT(*-vararg)
+}
+
+// Two names rather than overloads: curl_off_t is long on 64-bit Linux.
+CURLcode getLongInfo(CURL* curl, CURLINFO info, long* value)
+{
+  return curl_easy_getinfo(curl, info, value);  // NOLINT(*-vararg)
+}
+
+CURLcode getOffsetInfo(CURL* curl, CURLINFO info, curl_off_t* value)
+{
+  return curl_easy_getinfo(curl, info, value);  // NOLINT(*-vararg)
 }
 }  // namespace
 
@@ -136,31 +172,31 @@ ChunkPtr HttpChunkReader::readAtCurrentOffset(size_t chunkSize)
     }
 
     // Set URL
-    curl_easy_setopt(curl, CURLOPT_URL, _url.c_str());
+    setOption(curl, CURLOPT_URL, _url.c_str());
 
     // Set range header for chunk reading
     const uint64_t endOffset{_currentOffset + bytesToRead - 1};
     std::ostringstream rangeHeader;
     rangeHeader << _currentOffset << "-" << endOffset;
-    curl_easy_setopt(curl, CURLOPT_RANGE, rangeHeader.str().c_str());
+    setOption(curl, CURLOPT_RANGE, rangeHeader.str().c_str());
 
     // Set callback for writing data
-    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, writeCallback);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &chunk->data);
+    setOption(curl, CURLOPT_WRITEFUNCTION, writeCallback);
+    setOption(curl, CURLOPT_WRITEDATA, &chunk->data);
 
     // Set timeouts
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 30L);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 300L);
+    setOption(curl, CURLOPT_CONNECTTIMEOUT, 30L);
+    setOption(curl, CURLOPT_TIMEOUT, 300L);
 
     // Follow redirects
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 5L);
+    setOption(curl, CURLOPT_FOLLOWLOCATION, 1L);
+    setOption(curl, CURLOPT_MAXREDIRS, 5L);
 
     // Set User-Agent
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, "FViewV5/1.0");
+    setOption(curl, CURLOPT_USERAGENT, "FViewV5/1.0");
 
     // Accept partial content
-    curl_easy_setopt(curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+    setOption(curl, CURLOPT_HTTP_VERSION, static_cast<long>(CURL_HTTP_VERSION_1_1));
 
     // Perform the request
     res = curl_easy_perform(curl);
@@ -176,7 +212,7 @@ ChunkPtr HttpChunkReader::readAtCurrentOffset(size_t chunkSize)
 
     // Check HTTP response code
     long responseCode{0};
-    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &responseCode);
+    getLongInfo(curl, CURLINFO_RESPONSE_CODE, &responseCode);
 
     if (responseCode != 200 && responseCode != 206)
     {
@@ -206,7 +242,7 @@ ChunkPtr HttpChunkReader::readAtCurrentOffset(size_t chunkSize)
     _currentOffset += chunk->descriptor.byteCount;
 
     // Check if this is the last chunk
-    chunk->descriptor.isLastChunk = (_currentOffset >= _fileSize);
+    chunk->descriptor.isLastChunk = (_fileSize <= _currentOffset);
 
     curl_easy_cleanup(curl);
   }
@@ -243,21 +279,21 @@ FileInfo HttpChunkReader::getFileInfo(const std::string& url)
     }
 
     // Set URL
-    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    setOption(curl, CURLOPT_URL, url.c_str());
 
     // Use HEAD request to get file size without downloading content
-    curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
+    setOption(curl, CURLOPT_NOBODY, 1L);
 
     // Set timeouts
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 30L);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 60L);
+    setOption(curl, CURLOPT_CONNECTTIMEOUT, 30L);
+    setOption(curl, CURLOPT_TIMEOUT, 60L);
 
     // Follow redirects
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 5L);
+    setOption(curl, CURLOPT_FOLLOWLOCATION, 1L);
+    setOption(curl, CURLOPT_MAXREDIRS, 5L);
 
     // Set User-Agent
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, "FViewV5/1.0");
+    setOption(curl, CURLOPT_USERAGENT, "FViewV5/1.0");
 
     // Perform the HEAD request
     res = curl_easy_perform(curl);
@@ -272,7 +308,7 @@ FileInfo HttpChunkReader::getFileInfo(const std::string& url)
 
     // Check HTTP response code
     long responseCode{0};
-    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &responseCode);
+    getLongInfo(curl, CURLINFO_RESPONSE_CODE, &responseCode);
 
     if (responseCode != 200)
     {
@@ -296,9 +332,9 @@ FileInfo HttpChunkReader::getFileInfo(const std::string& url)
 
     // Get content length
     curl_off_t contentLength{-1};
-    res = curl_easy_getinfo(curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &contentLength);
+    res = getOffsetInfo(curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &contentLength);
 
-    if (res == CURLE_OK && contentLength >= 0)
+    if (res == CURLE_OK && 0 <= contentLength)
     {
       info.fileSize = static_cast<uint64_t>(contentLength);
       info.exists = true;

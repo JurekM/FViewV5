@@ -97,14 +97,16 @@ struct PrintElements
   COLORREF bookmarkColor{RGB(0, 0, 0)};  // bookmark lines
 
   /// @brief Resolve metrics from a printer DC: the page is the sheet it will print on.
-  PrintElements(HDC hdc_, const PrintConfiguration& config_)
-    : hdc{hdc_}
-    , config{config_}
+  PrintElements(HDC dc, const PrintConfiguration& configuration)
+    : hdc{dc}
+    , config{configuration}
   {
-    const SIZE dpi{GetDeviceCaps(hdc_, LOGPIXELSX), GetDeviceCaps(hdc_, LOGPIXELSY)};
-    const SIZE hwOffsetPx{GetDeviceCaps(hdc_, PHYSICALOFFSETX), GetDeviceCaps(hdc_, PHYSICALOFFSETY)};
-    const SIZE paperPx{GetDeviceCaps(hdc_, PHYSICALWIDTH), GetDeviceCaps(hdc_, PHYSICALHEIGHT)};
-    const RECT marg{margins(config_.page.margins, dpi, hwOffsetPx)};
+    const SIZE dpi{.cx = GetDeviceCaps(dc, LOGPIXELSX), .cy = GetDeviceCaps(dc, LOGPIXELSY)};
+    const SIZE hwOffsetPx{.cx = GetDeviceCaps(dc, PHYSICALOFFSETX),
+                          .cy = GetDeviceCaps(dc, PHYSICALOFFSETY)};
+    const SIZE paperPx{.cx = GetDeviceCaps(dc, PHYSICALWIDTH),
+                       .cy = GetDeviceCaps(dc, PHYSICALHEIGHT)};
+    const RECT marg{margins(configuration.page.margins, dpi, hwOffsetPx)};
 
     dpiX = dpi.cx;
     dpiY = dpi.cy;
@@ -112,8 +114,8 @@ struct PrintElements
     paperHeightPx = paperPx.cy;
     hwOffsetXPx = hwOffsetPx.cx;
     hwOffsetYPx = hwOffsetPx.cy;
-    printableWidthPx = GetDeviceCaps(hdc_, HORZRES);
-    printableHeightPx = GetDeviceCaps(hdc_, VERTRES);
+    printableWidthPx = GetDeviceCaps(dc, HORZRES);
+    printableHeightPx = GetDeviceCaps(dc, VERTRES);
     marginPx = marg;
 
     // See originXPx's comment: from the printable-area corner GDI starts at, out to the
@@ -124,7 +126,7 @@ struct PrintElements
     metrics.printWidthPx = static_cast<int>(paperPx.cx - marg.left - marg.right);
     metrics.printHeightPx = static_cast<int>(paperPx.cy - marg.top - marg.bottom);
 
-    initFromMetrics(hdc_, dpi);
+    initFromMetrics(dc, dpi);
   }
 
   /// @brief Resolve metrics from any DC and an explicit print area, for the settings
@@ -142,12 +144,12 @@ struct PrintElements
   ///        the session's starting scale to a per-monitor-aware process, so reading it
   ///        left the preview's fonts small after a scaling change. Printing uses the other
   ///        constructor and a printer DC, whose resolution is always its own.
-  PrintElements(HDC metricsDc, const PrintConfiguration& config_, SIZE printAreaPx,
+  PrintElements(HDC metricsDc, const PrintConfiguration& configuration, SIZE printAreaPx,
                 UINT screenDpi)
     : hdc{nullptr}
-    , config{config_}
+    , config{configuration}
   {
-    const SIZE dpi{static_cast<LONG>(screenDpi), static_cast<LONG>(screenDpi)};
+    const SIZE dpi{.cx = static_cast<LONG>(screenDpi), .cy = static_cast<LONG>(screenDpi)};
     dpiX = dpi.cx;
     dpiY = dpi.cy;
     paperWidthPx = printAreaPx.cx;
@@ -165,25 +167,25 @@ private:
   ///        font-derived metrics, the band layout, colours and the job timestamp.
   /// @details Shared by both constructors so the preview cannot resolve a page differently
   ///          from the printer — which is the entire point of the preview.
-  void initFromMetrics(HDC hdc_, SIZE dpi)
+  void initFromMetrics(HDC dc, SIZE dpi)
   {
-    const PrintConfiguration& config_{config};
-    supportsColor = GetDeviceCaps(hdc_, NUMCOLORS) != 2;
+    const PrintConfiguration& configuration{config};
+    supportsColor = GetDeviceCaps(dc, NUMCOLORS) != 2;
 
-    headerFont.reset(makeFont(config_.appearance.furniture.font, dpi));
+    headerFont.reset(makeFont(configuration.appearance.furniture.font, dpi));
 
     // One font and one colour per element, built up front rather than per line -- and both
     // resolved by fview::elementStyle(), which is the same function pickPrintStyle() uses.
     // Sharing that resolver is what stops the painter and the style decision drifting on
     // what "bold" means for an element whose surface font is already bold.
-    const fview::style::Surface& body{config_.appearance.body};
-    auto makeBodyElemFont = [&](fview::style::ElementId element) -> HFONT {
+    const fview::style::Surface& body{configuration.appearance.body};
+    auto makeBodyElemFont{[&](fview::style::ElementId element) -> HFONT {
       const fview::PrintRunStyle run{fview::elementStyle(body, element)};
       fview::style::FontSpec spec{body.font};
       if (run.bold) { spec.weight = 700; }
       spec.italic = run.italic;
       return makeFont(spec, dpi);
-    };
+    }};
     using El = fview::style::ElementId;
     textFont.reset(makeBodyElemFont(El::Text));
     titleFont.reset(makeBodyElemFont(El::Title));
@@ -191,25 +193,26 @@ private:
     incompleteFont.reset(makeBodyElemFont(El::Incomplete));
     bookmarkFont.reset(makeBodyElemFont(El::Bookmark));
 
-    hOriginalFont = static_cast<HFONT>(SelectObject(hdc_, headerFont.get()));
+    hOriginalFont = static_cast<HFONT>(SelectObject(dc, headerFont.get()));
 
-    const TEXTMETRICW htm{getTextMetrics(hdc_, headerFont.get())};
-    const TEXTMETRICW ttm{getTextMetrics(hdc_, textFont.get())};
+    const TEXTMETRICW htm{getTextMetrics(dc, headerFont.get())};
+    const TEXTMETRICW ttm{getTextMetrics(dc, textFont.get())};
 
     metrics.bodyLineHeightPx = static_cast<int>(
+      // NOLINTNEXTLINE(bugprone-incorrect-roundings): a length, never negative
       static_cast<float>(ttm.tmHeight + ttm.tmExternalLeading)
-      * body.lineSpacing + 0.5f);
+      * body.lineSpacing + 0.5F);
     metrics.headerLineHeightPx = static_cast<int>(htm.tmHeight + htm.tmExternalLeading);
     metrics.charWidthPx = 8 < ttm.tmAveCharWidth ? static_cast<int>(ttm.tmAveCharWidth) : 8;
-    metrics.spacingPx = static_cast<int>(pt2px(5.0f, dpi.cy));
+    metrics.spacingPx = static_cast<int>(pt2px(5.0F, dpi.cy));
 
     // The bands themselves: one implementation, shared with the Qt engine.
-    layout = fview::computePageLayout(metrics, config_.page, config_.titles.size());
+    layout = fview::computePageLayout(metrics, configuration.page, configuration.titles.size());
 
-    const auto colourOf = [](const fview::PrintRunStyle& run) {
+    const auto colourOf{[](const fview::PrintRunStyle& run) {
       return RGB(run.colour.red, run.colour.green, run.colour.blue);
-    };
-    headerColor     = colourOf(fview::headerStyle(config_.appearance.furniture));
+    }};
+    headerColor     = colourOf(fview::headerStyle(configuration.appearance.furniture));
     textColor       = colourOf(fview::elementStyle(body, El::Text));
     titleColor      = colourOf(fview::elementStyle(body, El::Title));
     errorColor      = colourOf(fview::elementStyle(body, El::Error));
@@ -287,9 +290,9 @@ public:
   // the closest match for the requested pitch and charset.
   static HFONT makeFont(const fview::style::FontSpec& spec, const SIZE& dpi)
   {
-    const float pointSize{4.0f < spec.size ? spec.size : 10.0f};
+    const float pointSize{4.0F < spec.size ? spec.size : 10.0F};
     LOGFONTW lf{};
-    lf.lfHeight   = static_cast<long>(-(pointSize * static_cast<float>(dpi.cy) / 72.0f));
+    lf.lfHeight   = static_cast<long>(-(pointSize * static_cast<float>(dpi.cy) / 72.0F));
     lf.lfWeight   = spec.weight;
     lf.lfItalic   = spec.italic ? TRUE : FALSE;
     lf.lfCharSet  = DEFAULT_CHARSET;
@@ -311,18 +314,18 @@ public:
     return hfont;
   }
 
-  static TEXTMETRICW getTextMetrics(HDC hdc_, HFONT hFont)
+  static TEXTMETRICW getTextMetrics(HDC dc, HFONT hFont)
   {
-    HFONT hOldFont{static_cast<HFONT>(SelectObject(hdc_, hFont))};
+    HFONT hOldFont{static_cast<HFONT>(SelectObject(dc, hFont))};
     TEXTMETRICW tm{};
-    GetTextMetricsW(hdc_, &tm);
-    SelectObject(hdc_, hOldFont);
+    GetTextMetricsW(dc, &tm);
+    SelectObject(dc, hOldFont);
     return tm;
   }
 
   static long pt2px(float pointSize, int dpi)
   {
-    long px{static_cast<long>(pointSize * static_cast<float>(dpi) / 72.0f) + 2};
+    const long px{static_cast<long>(pointSize * static_cast<float>(dpi) / 72.0F) + 2};
     return 7 < px ? px : 8;
   }
 
@@ -332,29 +335,30 @@ public:
     return hwOffset < px ? px : hwOffset;
   }
 
-  static RECT margins(const fview::Margins& m, const SIZE& dpi, const SIZE& hwOffset)
+  static RECT margins(const fview::Margins& inches, const SIZE& dpi, const SIZE& hwOffset)
   {
-    RECT r{};
-    r.left = margin(m.left, dpi.cx, hwOffset.cx);
-    r.top = margin(m.top, dpi.cy, hwOffset.cy);
-    r.right = margin(m.right, dpi.cx, hwOffset.cx);
-    r.bottom = margin(m.bottom, dpi.cy, hwOffset.cy);
-    return r;
+    RECT rect{};
+    rect.left = margin(inches.left, dpi.cx, hwOffset.cx);
+    rect.top = margin(inches.top, dpi.cy, hwOffset.cy);
+    rect.right = margin(inches.right, dpi.cx, hwOffset.cx);
+    rect.bottom = margin(inches.bottom, dpi.cy, hwOffset.cy);
+    return rect;
   }
 
-  static COLORREF toGreyscale(COLORREF c)
+  static COLORREF toGreyscale(COLORREF colour)
   {
     const auto grey{static_cast<BYTE>(
-      0.299f * static_cast<float>(GetRValue(c)) +
-      0.587f * static_cast<float>(GetGValue(c)) +
-      0.114f * static_cast<float>(GetBValue(c)))};
+      0.299F * static_cast<float>(GetRValue(colour)) +
+      0.587F * static_cast<float>(GetGValue(colour)) +
+      0.114F * static_cast<float>(GetBValue(colour)))};
     return RGB(grey, grey, grey);
   }
 
   static COLORREF hexToRgb(const std::string& hexColor)
   {
     // Invalid input prints red so a malformed color in the settings file is visible
-    const auto rgb{fview::parseHexColor(hexColor).value_or(fview::RgbColor{255, 0, 0})};
+    const auto rgb{
+      fview::parseHexColor(hexColor).value_or(fview::RgbColor{.red = 255, .green = 0, .blue = 0})};
     return RGB(rgb.red, rgb.green, rgb.blue);
   }
 

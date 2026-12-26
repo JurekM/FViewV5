@@ -6,11 +6,11 @@ namespace fview
 {
 struct ProcessingRequest
 {
-  std::string filePath;         // Path to input file
-  uint64_t startOffset;         // Starting byte offset (0 for beginning)
-  uint64_t bytesToProcess;      // Number of bytes to process (0 = entire file)
-  std::string inputType;        // "file", "http", etc.
-  std::string formatType;       // "text", "hex", etc.
+  std::string filePath{};         // Path to input file
+  uint64_t startOffset{0};         // Starting byte offset (0 for beginning)
+  uint64_t bytesToProcess{0};      // Number of bytes to process (0 = entire file)
+  std::string inputType{};        // "file", "http", etc.
+  std::string formatType{};       // "text", "hex", etc.
 
   // Validation
   [[nodiscard]] std::pair<bool, std::string> validate() const

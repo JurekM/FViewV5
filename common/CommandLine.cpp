@@ -40,14 +40,14 @@ using Apply = Applied (*)(CommandLine&, std::string_view);
 
 struct OptionSpec
 {
-  std::string_view longName;
-  std::string_view shortName;  ///< empty when there is none
-  Presence presence;
-  unsigned programs;           ///< the programs that act on it, and list it in --help
-  unsigned ignoredBy;          ///< the programs that accept it and do nothing with it
-  std::string_view valueName;  ///< for the help: "--formatter <name>"
-  std::string_view description;
-  Apply apply;
+  std::string_view longName{};
+  std::string_view shortName{};  ///< empty when there is none
+  Presence presence{};
+  unsigned programs{0};           ///< the programs that act on it, and list it in --help
+  unsigned ignoredBy{0};          ///< the programs that accept it and do nothing with it
+  std::string_view valueName{};  ///< for the help: "--formatter <name>"
+  std::string_view description{};
+  Apply apply{};
 };
 
 constexpr unsigned NONE{0};
@@ -58,7 +58,7 @@ std::string lower(std::string_view text)
 {
   std::string result{text};
   std::transform(result.begin(), result.end(), result.begin(),
-                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                 [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
   return result;
 }
 
@@ -122,49 +122,57 @@ Applied parseCount(std::string_view option, std::string_view text, size_t& out)
 const std::vector<OptionSpec>& optionTable()
 {
   static const std::vector<OptionSpec> TABLE{
-    {"--formatter", "-f", Presence::Required, GUI | CLI, NONE, "<name>", "Formatter: text, hex or strings",
-     [](CommandLine& cl, std::string_view value) -> Applied
+    {.longName = "--formatter", .shortName = "-f", .presence = Presence::Required,
+     .programs = GUI | CLI, .ignoredBy = NONE, .valueName = "<name>",
+     .description = "Formatter: text, hex or strings",
+     .apply = [](CommandLine& parsed, std::string_view value) -> Applied
      {
        const std::string name{lower(value)};
        if (Manager::createFormatter(name))
        {
-         cl.formatter = name;
+         parsed.formatter = name;
          return {.shown = name};
        }
        // Not a problem of the parser's: the GUI says it, with the formatter it uses instead.
-       cl.unknownFormatter = name;
+       parsed.unknownFormatter = name;
        return {.shown = name + " (unknown)"};
      }},
-    {"--log-level", "-l", Presence::Required, GUI | CLI, NONE, "<level>",
-     "trace, debug, info, warn, error, critical or off",
-     [](CommandLine& cl, std::string_view value) -> Applied
+    {.longName = "--log-level", .shortName = "-l", .presence = Presence::Required,
+     .programs = GUI | CLI, .ignoredBy = NONE, .valueName = "<level>",
+     .description = "trace, debug, info, warn, error, critical or off",
+     .apply = [](CommandLine& parsed, std::string_view value) -> Applied
      {
        if (const auto level{parseLogLevel(lower(value))})
        {
-         cl.logLevel = *level;
+         parsed.logLevel = *level;
          const auto levelName{spdlog::level::to_string_view(*level)};
          return {.shown = std::string{levelName.data(), levelName.size()}};
        }
        return {.problem = "--log-level: " + inQuotes(value)
                           + " is not a level (trace, debug, info, warn, error, critical, off)"};
      }},
-    {"--log", "", Presence::Required, GUI | CLI, NONE, "<file>",
-     "Append the log to this file, never cleaned up",
-     [](CommandLine& cl, std::string_view value) -> Applied
+    {.longName = "--log", .shortName = "", .presence = Presence::Required, .programs = GUI | CLI,
+     .ignoredBy = NONE, .valueName = "<file>",
+     .description = "Append the log to this file, never cleaned up",
+     .apply = [](CommandLine& parsed, std::string_view value) -> Applied
      {
-       cl.logFile = value;
-       return {.shown = cl.logFile};
+       parsed.logFile = value;
+       return {.shown = parsed.logFile};
      }},
-    {"--register", "", Presence::None, GUI, CLI, "", "Add FView to the desktop's Open With list, then exit",
-     [](CommandLine& cl, std::string_view) -> Applied
+    {.longName = "--register", .shortName = "", .presence = Presence::None, .programs = GUI,
+     .ignoredBy = CLI, .valueName = "",
+     .description = "Add FView to the desktop's Open With list, then exit",
+     .apply = [](CommandLine& parsed, std::string_view) -> Applied
      {
-       cl.doRegister = true;
+       parsed.doRegister = true;
        return {};
      }},
-    {"--unregister", "", Presence::None, GUI, CLI, "", "Remove FView from the Open With list, then exit",
-     [](CommandLine& cl, std::string_view) -> Applied
+    {.longName = "--unregister", .shortName = "", .presence = Presence::None, .programs = GUI,
+     .ignoredBy = CLI, .valueName = "",
+     .description = "Remove FView from the Open With list, then exit",
+     .apply = [](CommandLine& parsed, std::string_view) -> Applied
      {
-       cl.doUnregister = true;
+       parsed.doUnregister = true;
        return {};
      }},
 #ifndef NDEBUG
@@ -181,22 +189,25 @@ const std::vector<OptionSpec>& optionTable()
                           + " is not a list of decimal offsets; no faults injected"};
      }},
 #endif
-    {"--output", "-o", Presence::Required, CLI, GUI, "<file>", "Write to this file instead of stdout",
-     [](CommandLine& cl, std::string_view value) -> Applied
+    {.longName = "--output", .shortName = "-o", .presence = Presence::Required, .programs = CLI,
+     .ignoredBy = GUI, .valueName = "<file>", .description = "Write to this file instead of stdout",
+     .apply = [](CommandLine& parsed, std::string_view value) -> Applied
      {
-       cl.output = value;
-       return {.shown = cl.output};
+       parsed.output = value;
+       return {.shown = parsed.output};
      }},
-    {"--config", "", Presence::Required, CLI, GUI, "<file|gui>",
-     "Options from a settings file; gui: the viewer's",
-     [](CommandLine& cl, std::string_view value) -> Applied
+    {.longName = "--config", .shortName = "", .presence = Presence::Required, .programs = CLI,
+     .ignoredBy = GUI, .valueName = "<file|gui>",
+     .description = "Options from a settings file; gui: the viewer's",
+     .apply = [](CommandLine& parsed, std::string_view value) -> Applied
      {
-       cl.config = value;
-       return {.shown = cl.config};
+       parsed.config = value;
+       return {.shown = parsed.config};
      }},
-    {"--set", "", Presence::Required, CLI, GUI, "<name:type=value>",
-     "Set a formatter option; repeatable",
-     [](CommandLine& cl, std::string_view value) -> Applied
+    {.longName = "--set", .shortName = "", .presence = Presence::Required, .programs = CLI,
+     .ignoredBy = GUI, .valueName = "<name:type=value>",
+     .description = "Set a formatter option; repeatable",
+     .apply = [](CommandLine& parsed, std::string_view value) -> Applied
      {
        const size_t equals{value.find('=')};
        const std::string_view key{value.substr(0, equals)};
@@ -204,55 +215,66 @@ const std::vector<OptionSpec>& optionTable()
        {
          return {.problem = "--set: " + inQuotes(value) + " is not name:type=value, e.g. wrap:bool=true"};
        }
-       cl.overrides[std::string{key}] = std::string{value.substr(equals + 1)};
+       parsed.overrides[std::string{key}] = std::string{value.substr(equals + 1)};
        return {.shown = std::string{value}};
      }},
     // What to output, in the order it is applied. The start --
     // --position or --line, then --find and --before -- is the viewer's too: it opens there.
     // Filter and limit are fviewcli's alone, and the viewer accepts and ignores them.
-    {"--position", "", Presence::Required, GUI | CLI, NONE, "<size>",
-     "Start at the line with this byte; -4K: from end",
-     [](CommandLine& cl, std::string_view value)
-     { return parseSizeOption("--position", value, cl.position, &cl.positionFromEnd); }},
-    {"--line", "", Presence::Required, GUI | CLI, NONE, "<n>",
-     "Start at this line; -100 counts from the end",
-     [](CommandLine& cl, std::string_view value) { return parseLine(value, cl.line, cl.lineFromEnd); }},
-    {"--find", "", Presence::Required, GUI | CLI, NONE, "<text>",
-     "Then on to the first line containing this",
-     [](CommandLine& cl, std::string_view value) -> Applied
+    {.longName = "--position", .shortName = "", .presence = Presence::Required,
+     .programs = GUI | CLI, .ignoredBy = NONE, .valueName = "<size>",
+     .description = "Start at the line with this byte; -4K: from end",
+     .apply = [](CommandLine& parsed, std::string_view value)
+     { return parseSizeOption("--position", value, parsed.position, &parsed.positionFromEnd); }},
+    {.longName = "--line", .shortName = "", .presence = Presence::Required, .programs = GUI | CLI,
+     .ignoredBy = NONE, .valueName = "<n>",
+     .description = "Start at this line; -100 counts from the end",
+     .apply = [](CommandLine& parsed, std::string_view value) { return parseLine(value, parsed.line, parsed.lineFromEnd); }},
+    {.longName = "--find", .shortName = "", .presence = Presence::Required, .programs = GUI | CLI,
+     .ignoredBy = NONE, .valueName = "<text>",
+     .description = "Then on to the first line containing this",
+     .apply = [](CommandLine& parsed, std::string_view value) -> Applied
      {
-       cl.find = value;
-       return {.shown = cl.find};
+       parsed.find = value;
+       return {.shown = parsed.find};
      }},
-    {"--before", "", Presence::Required, GUI | CLI, NONE, "<n>", "Then move the start N lines up",
-     [](CommandLine& cl, std::string_view value) { return parseCount("--before", value, cl.before); }},
-    {"--matching", "", Presence::Required, CLI, GUI, "<text>", "Write only the lines containing this",
-     [](CommandLine& cl, std::string_view value) -> Applied
+    {.longName = "--before", .shortName = "", .presence = Presence::Required, .programs = GUI | CLI,
+     .ignoredBy = NONE, .valueName = "<n>", .description = "Then move the start N lines up",
+     .apply = [](CommandLine& parsed, std::string_view value) { return parseCount("--before", value, parsed.before); }},
+    {.longName = "--matching", .shortName = "", .presence = Presence::Required, .programs = CLI,
+     .ignoredBy = GUI, .valueName = "<text>", .description = "Write only the lines containing this",
+     .apply = [](CommandLine& parsed, std::string_view value) -> Applied
      {
-       cl.matching = value;
-       return {.shown = cl.matching};
+       parsed.matching = value;
+       return {.shown = parsed.matching};
      }},
-    {"--match-case", "", Presence::None, GUI | CLI, NONE, "", "Case-sensitive --find and --matching",
-     [](CommandLine& cl, std::string_view) -> Applied
+    {.longName = "--match-case", .shortName = "", .presence = Presence::None, .programs = GUI | CLI,
+     .ignoredBy = NONE, .valueName = "", .description = "Case-sensitive --find and --matching",
+     .apply = [](CommandLine& parsed, std::string_view) -> Applied
      {
-       cl.matchCase = true;
+       parsed.matchCase = true;
        return {};
      }},
-    {"--count", "", Presence::Required, CLI, GUI, "<n>", "Stop after N lines written",
-     [](CommandLine& cl, std::string_view value) { return parseCount("--count", value, cl.count); }},
-    {"--bytes", "", Presence::Required, CLI, GUI, "<size>", "Stop before the first line N bytes past the start",
-     [](CommandLine& cl, std::string_view value) { return parseSizeOption("--bytes", value, cl.bytes); }},
-    {"--help", "-h", Presence::Optional, GUI | CLI, NONE, "", "Show this help and exit",
-     [](CommandLine& cl, std::string_view value) -> Applied
+    {.longName = "--count", .shortName = "", .presence = Presence::Required, .programs = CLI,
+     .ignoredBy = GUI, .valueName = "<n>", .description = "Stop after N lines written",
+     .apply = [](CommandLine& parsed, std::string_view value) { return parseCount("--count", value, parsed.count); }},
+    {.longName = "--bytes", .shortName = "", .presence = Presence::Required, .programs = CLI,
+     .ignoredBy = GUI, .valueName = "<size>",
+     .description = "Stop before the first line N bytes past the start",
+     .apply = [](CommandLine& parsed, std::string_view value) { return parseSizeOption("--bytes", value, parsed.bytes); }},
+    {.longName = "--help", .shortName = "-h", .presence = Presence::Optional, .programs = GUI | CLI,
+     .ignoredBy = NONE, .valueName = "", .description = "Show this help and exit",
+     .apply = [](CommandLine& parsed, std::string_view value) -> Applied
      {
-       cl.helpRequested = true;
-       cl.helpTopic = lower(value);
-       return {.shown = cl.helpTopic};
+       parsed.helpRequested = true;
+       parsed.helpTopic = lower(value);
+       return {.shown = parsed.helpTopic};
      }},
-    {"--version", "", Presence::None, GUI | CLI, NONE, "", "Show the version and exit",
-     [](CommandLine& cl, std::string_view) -> Applied
+    {.longName = "--version", .shortName = "", .presence = Presence::None, .programs = GUI | CLI,
+     .ignoredBy = NONE, .valueName = "", .description = "Show the version and exit",
+     .apply = [](CommandLine& parsed, std::string_view) -> Applied
      {
-       cl.versionRequested = true;
+       parsed.versionRequested = true;
        return {};
      }},
   };
@@ -285,20 +307,20 @@ std::string_view programName(Program program)
   return program == Program::Cli ? "fviewcli" : "fview";
 }
 
-void takePositionals(CommandLine& cl, const std::vector<std::string>& positionals, Program program)
+void takePositionals(CommandLine& parsed, const std::vector<std::string>& positionals, Program program)
 {
   if (program == Program::Gui)
   {
     if (!positionals.empty())
     {
-      cl.file = positionals.front();
-      cl.recognised.emplace_back("file", cl.file);
+      parsed.file = positionals.front();
+      parsed.recognised.emplace_back("file", parsed.file);
     }
     // The shell has already split an unquoted name with spaces and thrown away how many
     // there were, so the pieces cannot be joined back correctly: say so instead.
     for (size_t i{1}; i < positionals.size(); ++i)
     {
-      cl.problems.push_back("Unexpected argument " + inQuotes(positionals[i])
+      parsed.problems.push_back("Unexpected argument " + inQuotes(positionals[i])
                             + ", ignored \xE2\x80\x94 put quotes around a file name that contains spaces");
     }
     return;
@@ -306,35 +328,35 @@ void takePositionals(CommandLine& cl, const std::vector<std::string>& positional
 
   if (positionals.empty())
   {
-    if (!cl.helpRequested && !cl.versionRequested)
+    if (!parsed.helpRequested && !parsed.versionRequested)
     {
-      cl.problems.emplace_back("No input: name a file or a URL");
+      parsed.problems.emplace_back("No input: name a file or a URL");
     }
   }
   else
   {
-    cl.file = positionals.front();
-    cl.recognised.emplace_back("file", cl.file);
+    parsed.file = positionals.front();
+    parsed.recognised.emplace_back("file", parsed.file);
   }
   for (size_t i{1}; i < positionals.size(); ++i)
   {
-    cl.problems.push_back("Unexpected argument " + inQuotes(positionals[i])
+    parsed.problems.push_back("Unexpected argument " + inQuotes(positionals[i])
                           + " \xE2\x80\x94 put quotes around a file name that contains spaces");
   }
 }
 
 /// Options that do not go together, for both programs: the viewer opens at the start too.
-void checkCombinations(CommandLine& cl)
+void checkCombinations(CommandLine& parsed)
 {
   // Two starts: by byte or by line, not both. Given, not merely non-zero -- 0 is a position.
-  const auto given{[&cl](std::string_view name)
+  const auto given{[&parsed](std::string_view name)
                    {
-                     return std::any_of(cl.recognised.begin(), cl.recognised.end(),
+                     return std::any_of(parsed.recognised.begin(), parsed.recognised.end(),
                                         [name](const auto& option) { return option.first == name; });
                    }};
   if (given("--position") && given("--line"))
   {
-    cl.problems.emplace_back("--position and --line both say where to start: give one");
+    parsed.problems.emplace_back("--position and --line both say where to start: give one");
   }
 }
 }  // namespace
@@ -342,9 +364,9 @@ void checkCombinations(CommandLine& cl)
 CommandLine::CommandLine(const std::vector<std::string>& args, Program program)
   : _program{program}
 {
-  CommandLine& cl{*this};
+  CommandLine& parsed{*this};
   // The one default. The GUI always logs; the CLI only when asked.
-  cl.logLevel = program == Program::Cli ? spdlog::level::off : DEFAULT_SESSION_LOG_LEVEL;
+  parsed.logLevel = program == Program::Cli ? spdlog::level::off : DEFAULT_SESSION_LOG_LEVEL;
   // The GUI starts anyway and says what it left out; the CLI stops, so nothing is "ignored".
   const std::string leftOut{program == Program::Gui ? ", ignored" : ""};
 
@@ -372,7 +394,7 @@ CommandLine::CommandLine(const std::vector<std::string>& args, Program program)
     const OptionSpec* spec{findOption(name, program)};
     if (spec == nullptr)
     {
-      cl.problems.push_back("Unknown option " + inQuotes(arg) + leftOut);
+      parsed.problems.push_back("Unknown option " + inQuotes(arg) + leftOut);
       continue;
     }
 
@@ -382,7 +404,7 @@ CommandLine::CommandLine(const std::vector<std::string>& args, Program program)
     case Presence::None:
       if (inlineValue)
       {
-        cl.problems.push_back(std::string{spec->longName} + " takes no value: " + inQuotes(arg) + leftOut);
+        parsed.problems.push_back(std::string{spec->longName} + " takes no value: " + inQuotes(arg) + leftOut);
         continue;
       }
       break;
@@ -397,7 +419,7 @@ CommandLine::CommandLine(const std::vector<std::string>& args, Program program)
       }
       else
       {
-        cl.problems.push_back(std::string{spec->longName} + " needs a value " + std::string{spec->valueName}
+        parsed.problems.push_back(std::string{spec->longName} + " needs a value " + std::string{spec->valueName}
                               + leftOut);
         continue;
       }
@@ -410,30 +432,30 @@ CommandLine::CommandLine(const std::vector<std::string>& args, Program program)
     // Accepted and ignored: the value is taken, so it is not read as the file, and logged.
     if ((spec->programs & static_cast<unsigned>(program)) == 0)
     {
-      cl.ignored.emplace_back(std::string{spec->longName}, std::string{value});
+      parsed.ignored.emplace_back(std::string{spec->longName}, std::string{value});
       continue;
     }
 
-    const Applied applied{spec->apply(cl, value)};
+    const Applied applied{spec->apply(parsed, value)};
     if (applied.problem.empty())
     {
-      cl.recognised.emplace_back(std::string{spec->longName}, applied.shown);
+      parsed.recognised.emplace_back(std::string{spec->longName}, applied.shown);
     }
     else
     {
-      cl.problems.push_back(applied.problem);
+      parsed.problems.push_back(applied.problem);
     }
   }
 
-  takePositionals(cl, positionals, program);
-  checkCombinations(cl);
+  takePositionals(parsed, positionals, program);
+  checkCombinations(parsed);
 
   // --log alone asks for a log, at the default level; -l says which.
-  const bool levelGiven{std::any_of(cl.recognised.begin(), cl.recognised.end(),
+  const bool levelGiven{std::any_of(parsed.recognised.begin(), parsed.recognised.end(),
                                     [](const auto& option) { return option.first == "--log-level"; })};
-  if (!cl.logFile.empty() && !levelGiven)
+  if (!parsed.logFile.empty() && !levelGiven)
   {
-    cl.logLevel = DEFAULT_SESSION_LOG_LEVEL;
+    parsed.logLevel = DEFAULT_SESSION_LOG_LEVEL;
   }
 }
 

@@ -127,7 +127,7 @@ TEST_F(ColorSchemesTests, TypeInAColoursFileIsNotRead)
 
 TEST_F(ColorSchemesTests, AnyBadValueRejectsTheWholeFileAndSaysWhere)
 {
-  const auto rejected{[](json document, const std::string& where)
+  const auto rejected{[](const json& document, const std::string& where)
                       {
                         const Parsed parsed{parse(document)};
                         EXPECT_FALSE(parsed.colors) << where;

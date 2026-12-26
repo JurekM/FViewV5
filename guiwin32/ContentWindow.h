@@ -242,5 +242,5 @@ private:
   std::optional<uint64_t>    _currentLineOffset{};    // "you are here": set by click and by find result
 
   // Window class name
-  static constexpr wchar_t CLASS_NAME[] = L"FViewV5ContentWindow";
+  static constexpr wchar_t CLASS_NAME[]{L"FViewV5ContentWindow"};
 };

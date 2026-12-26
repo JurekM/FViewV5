@@ -112,6 +112,6 @@ private:
   fview::PrinterSettings _printer{};
   // Titles, so the test page shows the band at its real height. Read-only here: this tab
   // does not edit them (View > Save Selection as Titles does, once Windows has it).
-  std::vector<fview::Title> _titles;
+  std::vector<fview::Title> _titles{};
   std::function<void()> _pageSetupCallback;
 };

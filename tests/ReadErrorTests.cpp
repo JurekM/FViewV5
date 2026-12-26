@@ -51,7 +51,7 @@ LineInformation onlyErrorLine(const FormattedBlockList& blocks)
       }
     }
   }
-  EXPECT_EQ(1u, count) << "expected exactly one error line";
+  EXPECT_EQ(1U, count) << "expected exactly one error line";
   return found;
 }
 
@@ -81,7 +81,6 @@ size_t expectContiguous(const LineCacheT<char>& cache)
   }
   return errorLines;
 }
-}  // namespace
 
 class ReadErrorTests : public ::testing::Test
 {
@@ -108,12 +107,14 @@ protected:
   uint64_t _fileSize{0};
 };
 
+}  // namespace
+
 TEST(SetErrorExtentTests, CoversExactlyTheRequestedRange)
 {
   ChunkDescriptor descriptor{};
   setErrorExtent(descriptor, 100, 50, 1000);
-  EXPECT_EQ(100u, descriptor.errorStart);
-  EXPECT_EQ(150u, descriptor.errorEnd);
+  EXPECT_EQ(100U, descriptor.errorStart);
+  EXPECT_EQ(150U, descriptor.errorEnd);
   EXPECT_FALSE(descriptor.isLastChunk);
 }
 
@@ -121,8 +122,8 @@ TEST(SetErrorExtentTests, ReachingEndOfFile_IsTheLastChunk)
 {
   ChunkDescriptor descriptor{};
   setErrorExtent(descriptor, 900, 200, 1000);
-  EXPECT_EQ(900u, descriptor.errorStart);
-  EXPECT_EQ(1000u, descriptor.errorEnd);
+  EXPECT_EQ(900U, descriptor.errorStart);
+  EXPECT_EQ(1000U, descriptor.errorEnd);
   EXPECT_TRUE(descriptor.isLastChunk);
 }
 
@@ -130,10 +131,13 @@ TEST(SetErrorExtentTests, StartPastEndOfFile_IsAnEmptyRangeAtTheEnd)
 {
   ChunkDescriptor descriptor{};
   setErrorExtent(descriptor, 5000, 10, 1000);
-  EXPECT_EQ(1000u, descriptor.errorStart);
-  EXPECT_EQ(1000u, descriptor.errorEnd);
+  EXPECT_EQ(1000U, descriptor.errorStart);
+  EXPECT_EQ(1000U, descriptor.errorEnd);
   EXPECT_TRUE(descriptor.isLastChunk);
 }
+
+namespace
+{
 
 // The injector itself. Reads are half-open, so
 // 1000 bytes at 7000 end at 7999 and do not touch a fault at 8000.
@@ -157,9 +161,11 @@ protected:
   }
 };
 
+}  // namespace
+
 TEST_F(FaultInjectorTests, Covering_FailsOnlyTheReadsThatCoverTheFault)
 {
-  ASSERT_LT(9000u, _fileSize);
+  ASSERT_LT(9000U, _fileSize);
   auto reader{open({8000})};
   EXPECT_FALSE(fails(*reader, 6000, 1000));
   EXPECT_FALSE(fails(*reader, 7000, 1000)) << "7000-7999 does not include 8000";
@@ -167,7 +173,7 @@ TEST_F(FaultInjectorTests, Covering_FailsOnlyTheReadsThatCoverTheFault)
   EXPECT_TRUE(fails(*reader, 7500, 1000));
   EXPECT_TRUE(fails(*reader, 8000, 1000));
   EXPECT_FALSE(fails(*reader, 8001, 999)) << "a read past a bad sector succeeds";
-  EXPECT_EQ(3u, reader->faultsInjected());
+  EXPECT_EQ(3U, reader->faultsInjected());
 }
 
 TEST_F(FaultInjectorTests, FromFirstFault_AlsoFailsEveryReadAfterIt)
@@ -235,7 +241,7 @@ TEST_F(ReadErrorTests, TheErrorLineIsReadErrorText)
     {
       if (const auto line{block->getLine(i)}; line.information.isErrorMessage)
       {
-        EXPECT_EQ(0u, line.text.find("Read error at ")) << line.text;
+        EXPECT_EQ(0U, line.text.find("Read error at ")) << line.text;
         EXPECT_NE(std::string_view::npos, line.text.find("Injected read error")) << line.text;
       }
     }
@@ -253,10 +259,10 @@ TEST(ReadErrorTallyTests, CountsBytesAndKeepsTheLowestRange)
   tally.add({.start = 90000, .next = 94096});
 
   EXPECT_TRUE(tally.any());
-  EXPECT_EQ(3u, tally.count);
-  EXPECT_EQ(7903u, tally.first.start) << "first means lowest in the file, not first met";
-  EXPECT_EQ(11999u, tally.first.next);
-  EXPECT_EQ(3u * 4096u, tally.bytes);
+  EXPECT_EQ(3U, tally.count);
+  EXPECT_EQ(7903U, tally.first.start) << "first means lowest in the file, not first met";
+  EXPECT_EQ(11999U, tally.first.next);
+  EXPECT_EQ(3U * 4096U, tally.bytes);
 }
 
 TEST_F(ReadErrorTests, ForwardReadError_ErrorLineCoversThatReadOnly)
@@ -298,8 +304,8 @@ TEST_F(ReadErrorTests, ForwardError_JoinsTheLineCacheAfterTheLastGoodLine)
   LineCacheT<char> cache{};
   addAll(cache, manager.getNext());
 
-  EXPECT_EQ(1u, expectContiguous(cache));
-  EXPECT_EQ(0u, cache.cacheRange().start);
+  EXPECT_EQ(1U, expectContiguous(cache));
+  EXPECT_EQ(0U, cache.cacheRange().start);
 
   const auto last{cache.lastLine()};
   EXPECT_TRUE(last.information.isErrorMessage);
@@ -326,7 +332,7 @@ TEST_F(ReadErrorTests, DeadDevice_EachFailedReadStillMovesTheViewForward)
     addAll(cache, manager.getNext());
     EXPECT_LT(before, cache.cacheRange().next) << "request " << request << " made no progress";
   }
-  EXPECT_EQ(4u, expectContiguous(cache));
+  EXPECT_EQ(4U, expectContiguous(cache));
 }
 
 // Found by hand in the Linux GUI: Go To past the end of a file whose last chunk fails.
@@ -372,14 +378,14 @@ TEST_F(ReadErrorTests, CtrlEndOntoAFailure_ThenScrollUp_RecoversTheGoodLinesBefo
   manager.restart(_fileSize, 0, 36, ReadDirection::Backward);
   addAll(cache, manager.getNext());
   ASSERT_TRUE(cache.firstLine().information.isErrorMessage);
-  ASSERT_LT(0u, cache.cacheRange().start) << "the error must not claim the start of the file";
+  ASSERT_LT(0U, cache.cacheRange().start) << "the error must not claim the start of the file";
 
   // Scroll up: a backward read ending where the cache starts, clear of the fault.
   manager.restart(cache.cacheRange().start, 0, 36, ReadDirection::Backward);
   addAll(cache, manager.getNext());
 
   EXPECT_FALSE(cache.firstLine().information.isErrorMessage) << "good lines come back above it";
-  EXPECT_EQ(1u, expectContiguous(cache));
+  EXPECT_EQ(1U, expectContiguous(cache));
   EXPECT_TRUE(cache.lastLine().information.isErrorMessage);
   EXPECT_TRUE(cache.lastLine().information.isEndOfFile);
 }
@@ -444,7 +450,7 @@ TEST_F(ReadErrorTests, ContinueForward_ReadsPastAMidFileError)
     ASSERT_LT(before, cache.cacheRange().next) << "request " << request << " made no progress";
   }
 
-  EXPECT_EQ(1u, expectContiguous(cache)) << "one failed read, one error line, no gaps";
+  EXPECT_EQ(1U, expectContiguous(cache)) << "one failed read, one error line, no gaps";
   EXPECT_TRUE((*cache.find(failAt)).information.isErrorMessage);
   EXPECT_FALSE(cache.lastLine().information.isErrorMessage) << "text again after the error";
 }
@@ -471,7 +477,7 @@ TEST_F(ReadErrorTests, ContinueBackward_ReadsPastAMidFileError)
     ASSERT_LT(cache.cacheRange().start, before) << "request " << request << " made no progress";
   }
 
-  EXPECT_EQ(1u, expectContiguous(cache));
+  EXPECT_EQ(1U, expectContiguous(cache));
   EXPECT_TRUE((*cache.find(failAt)).information.isErrorMessage);
   EXPECT_FALSE(cache.firstLine().information.isErrorMessage) << "text again above the error";
 }
@@ -502,7 +508,7 @@ TEST_F(ReadErrorTests, Refresh_AfterTheFaultHeals_ReadsTheFailedRangeAsText)
   cache.clear();
   manager.restart(top, 0, 36);
   addAll(cache, manager.getNext());
-  EXPECT_EQ(0u, expectContiguous(cache));
+  EXPECT_EQ(0U, expectContiguous(cache));
   EXPECT_EQ(top, cache.cacheRange().start);
   ASSERT_LT(failAt, cache.cacheRange().next);
   EXPECT_FALSE((*cache.find(failAt)).information.isErrorMessage) << "the failing offset reads as text";

@@ -7,7 +7,8 @@ using json = nlohmann::json;
 
 // Forward declare conversion functions from Settings.cpp.
 // Appearance and its parts are declared by StyleModel.h, which Settings.h includes.
-namespace fview {
+namespace fview
+{
   void to_json(json& jsn, const LayoutSettings& layout);
   void from_json(const json& jsn, LayoutSettings& layout);
   void to_json(json& jsn, const FormattingSettings& formatting);
@@ -43,7 +44,7 @@ TEST(LayoutSettingsTests, JsonRoundTrip)
   original.page.header.text = "{filepath}";
 
   const json jsn = original;
-  const LayoutSettings restored = jsn.get<LayoutSettings>();
+  const LayoutSettings restored{jsn.get<LayoutSettings>()};
 
   EXPECT_EQ(original, restored);
 }
@@ -74,7 +75,7 @@ TEST(LayoutSettingsTests, ShowTitlesIsTwoIndependentFlags)
   layout.display.showTitles = true;
   layout.page.showTitles = false;
 
-  const LayoutSettings restored = json(layout).get<LayoutSettings>();
+  const LayoutSettings restored{json(layout).get<LayoutSettings>()};
   EXPECT_TRUE(restored.display.showTitles);
   EXPECT_FALSE(restored.page.showTitles);
 }
@@ -95,7 +96,7 @@ TEST(FormattingSettingsTests, JsonRoundTrip)
   };
 
   const json jsn = original;
-  FormattingSettings restored = jsn.get<FormattingSettings>();
+  FormattingSettings restored{jsn.get<FormattingSettings>()};
 
   EXPECT_EQ(restored.options["wrap:bool"], "false");
   EXPECT_EQ(restored.options["autowrap:bool"], "false");
@@ -158,7 +159,7 @@ TEST(TitleTests, AnOffsetLeftOverFromAnOlderDocumentIsIgnored)
 
 TEST(SettingsTests, CreateDefaults)
 {
-  const Settings settings = Settings::createDefaults();
+  const Settings settings{Settings::createDefaults()};
 
   EXPECT_EQ(settings.version, 2);
 
@@ -181,12 +182,12 @@ TEST(SettingsTests, CreateDefaults)
 
 TEST(SettingsTests, ToJsonFromJson_RoundTrip)
 {
-  Settings original = Settings::createDefaults();
+  Settings original{Settings::createDefaults()};
 
   original.titles.push_back(Title{.text = "Test Header"});
 
   const json jsn = original.toJson();
-  const Settings restored = Settings::fromJson(jsn);
+  const Settings restored{Settings::fromJson(jsn)};
 
   EXPECT_EQ(restored.version, original.version);
   EXPECT_EQ(restored.layout, original.layout);
@@ -197,7 +198,7 @@ TEST(SettingsTests, ToJsonFromJson_RoundTrip)
 
 TEST(SettingsTests, ToJson_ProducesValidStructure)
 {
-  const Settings settings = Settings::createDefaults();
+  const Settings settings{Settings::createDefaults()};
   json jsn = settings.toJson();
 
   // Check top-level keys
@@ -233,7 +234,7 @@ TEST(SettingsTests, FromJson_HandlesNullActiveTitleGroup)
                {"formatters", json::array()},
                {"titles", json::array()}};
 
-  const Settings settings = Settings::fromJson(jsn);
+  const Settings settings{Settings::fromJson(jsn)};
   EXPECT_TRUE(settings.titles.empty());
 }
 
@@ -250,16 +251,16 @@ TEST(SettingsTests, FromJson_HandlesMissingOptionalFields)
       {"titles", json::array()}
   };
 
-  const Settings settings = Settings::fromJson(jsn);
+  const Settings settings{Settings::fromJson(jsn)};
   EXPECT_TRUE(settings.titles.empty());
 }
 
 TEST(SettingsTests, JsonOutput_IsHumanReadable)
 {
-  const Settings settings = Settings::createDefaults();
+  const Settings settings{Settings::createDefaults()};
   const json jsn = settings.toJson();
 
-  const std::string output = jsn.dump(2); // Pretty print with 2-space indent
+  const std::string output{jsn.dump(2)};  // Pretty print with 2-space indent
 
   // Should be readable
   EXPECT_GT(output.size(), 100);
@@ -294,7 +295,7 @@ TEST(SheetLayoutTests, JsonRoundTrip)
   page.margins.top = 0.4F;
 
   const json jsn = page;
-  const SheetLayout back = jsn.get<SheetLayout>();
+  const SheetLayout back{jsn.get<SheetLayout>()};
   EXPECT_EQ(back, page);
   EXPECT_EQ(back.header.text, "{filepath}");
   EXPECT_FALSE(back.footer.show);
@@ -304,7 +305,7 @@ TEST(SheetLayoutTests, JsonRoundTrip)
 
 TEST(SheetLayoutTests, MissingFieldsUseDefaults)
 {
-  const SheetLayout page = json::object().get<SheetLayout>();
+  const SheetLayout page{json::object().get<SheetLayout>()};
   EXPECT_EQ(page.header.text, "{filename}");
   EXPECT_TRUE(page.header.show);
   EXPECT_EQ(page.footer.text, "Page {page} of {pages}");
@@ -314,7 +315,7 @@ TEST(SheetLayoutTests, MissingFieldsUseDefaults)
 // back to exactly what a fresh createDefaults() produces. The two must never disagree.
 TEST(SheetLayoutTests, MissingMarginsMatchCreateDefaults)
 {
-  const SheetLayout page = json::object().get<SheetLayout>();
+  const SheetLayout page{json::object().get<SheetLayout>()};
   const Margins expected{Settings::createDefaults().layout.page.margins};
 
   EXPECT_FLOAT_EQ(page.margins.left,   expected.left);
@@ -332,7 +333,7 @@ TEST(SheetLayoutTests, PartialMarginsLeaveTheOthersAlone)
   json jsn = json::object();
   jsn["margins"] = json{{"top", 0.9F}};
 
-  const SheetLayout page = jsn.get<SheetLayout>();
+  const SheetLayout page{jsn.get<SheetLayout>()};
   EXPECT_FLOAT_EQ(page.margins.top,    0.9F);
   EXPECT_FLOAT_EQ(page.margins.left,   defaults.margins.left);
   EXPECT_FLOAT_EQ(page.margins.right,  defaults.margins.right);
@@ -344,7 +345,7 @@ TEST(SheetLayoutTests, PartialHeaderLeavesTheRestAlone)
   json jsn = json::object();
   jsn["header"] = json{{"show", false}};
 
-  const SheetLayout page = jsn.get<SheetLayout>();
+  const SheetLayout page{jsn.get<SheetLayout>()};
   EXPECT_FALSE(page.header.show);
   EXPECT_EQ(page.header.text, "{filename}") << "text must survive a show-only document";
 }
@@ -371,7 +372,7 @@ TEST(SheetLayoutTests, PageAttributes_DefaultToEmptyAndRoundTrip)
   page.size = "Legal";
   page.orientation = "landscape";
 
-  const SheetLayout back = json(page).get<SheetLayout>();
+  const SheetLayout back{json(page).get<SheetLayout>()};
   EXPECT_EQ(back.size, "Legal");
   EXPECT_EQ(back.orientation, "landscape");
 }
@@ -411,18 +412,18 @@ TEST(SurfaceSpacingTests, EachMediumKeepsItsOwn)
 {
   // Not one shared value: screen wants air, paper wants density, and they are supposed to
   // differ. The concept appears once in the model; the values stay two.
-  const Settings settings = Settings::createDefaults();
+  const Settings settings{Settings::createDefaults()};
   EXPECT_FLOAT_EQ(settings.appearance.display.body.lineSpacing, 1.2F);
   EXPECT_FLOAT_EQ(settings.appearance.page.body.lineSpacing, 1.0F);
 }
 
 TEST(SurfaceSpacingTests, RoundTripsWithItsSurface)
 {
-  Settings original = Settings::createDefaults();
+  Settings original{Settings::createDefaults()};
   original.appearance.display.body.lineSpacing = 1.75F;
   original.appearance.page.body.lineSpacing = 0.9F;
 
-  const Settings restored = Settings::fromJson(original.toJson());
+  const Settings restored{Settings::fromJson(original.toJson())};
   EXPECT_FLOAT_EQ(restored.appearance.display.body.lineSpacing, 1.75F);
   EXPECT_FLOAT_EQ(restored.appearance.page.body.lineSpacing, 0.9F);
 }

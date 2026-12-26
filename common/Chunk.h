@@ -16,7 +16,7 @@ struct ChunkDescriptor
   bool isLastChunk{false};        // End-of-file indicator
   bool isError{false};            // Error indicator
   bool readBackward{false};       // True if this chunk was read backward
-  std::string errorMessage;       // Empty or an error message
+  std::string errorMessage{};       // Empty or an error message
 
   // On a failed read, the bytes the error stands for, [errorStart, errorEnd): the range
   // the read asked for. Not the bytes delivered -- byteCount says that, and it is 0. The
@@ -51,8 +51,8 @@ inline void setErrorExtent(ChunkDescriptor& descriptor, uint64_t start, uint64_t
 
 struct Chunk
 {
-  ChunkDescriptor descriptor;
-  std::vector<uint8_t> data;   // Binary chunk data
+  ChunkDescriptor descriptor{};
+  std::vector<uint8_t> data{};   // Binary chunk data
 };
 
 using ChunkPtr = std::shared_ptr<Chunk>;

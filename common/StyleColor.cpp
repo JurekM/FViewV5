@@ -30,11 +30,11 @@ std::string formatHexColor(RgbColor color)
 RgbColor blendOver(RgbColor base, RgbColor over, float alpha)
 {
   const float a01{std::clamp(alpha, 0.0F, 1.0F)};
-  auto mix = [a01](unsigned char baseValue, unsigned char overValue) -> unsigned char
+  auto mix{[a01](unsigned char baseValue, unsigned char overValue) -> unsigned char
     {
       const float value{static_cast<float>(baseValue) * (1.0F - a01) + static_cast<float>(overValue) * a01};
       return static_cast<unsigned char>(std::lround(std::clamp(value, 0.0F, 255.0F)));
-    };
+    }};
 
   return RgbColor{.red = mix(base.red, over.red), .green = mix(base.green, over.green),
                   .blue = mix(base.blue, over.blue)};
@@ -42,11 +42,11 @@ RgbColor blendOver(RgbColor base, RgbColor over, float alpha)
 
 float relativeLuminance(RgbColor color)
 {
-  auto linearize = [](unsigned char channel) -> float
+  auto linearize{[](unsigned char channel) -> float
     {
       const float clr{static_cast<float>(channel) / 255.0F};
       return clr <= 0.03928F ? clr / 12.92F : std::pow((clr + 0.055F) / 1.055F, 2.4F);
-    };
+    }};
 
   return 0.2126F * linearize(color.red)
        + 0.7152F * linearize(color.green)
@@ -140,20 +140,20 @@ LabColor toLab(RgbColor color)
                      constexpr float KAPPA{24389.0F / 27.0F};
                      return EPSILON < value ? std::cbrt(value) : (KAPPA * value + 16.0F) / 116.0F;
                    }};
-  const float fx{curve(x)};
-  const float fy{curve(y)};
-  const float fz{curve(z)};
-  return LabColor{.lightness = 116.0F * fy - 16.0F, .a = 500.0F * (fx - fy), .b = 200.0F * (fy - fz)};
+  const float curveX{curve(x)};
+  const float curveY{curve(y)};
+  const float curveZ{curve(z)};
+  return LabColor{.lightness = 116.0F * curveY - 16.0F, .a = 500.0F * (curveX - curveY), .b = 200.0F * (curveY - curveZ)};
 }
 
 float deltaE(RgbColor first, RgbColor second)
 {
   const LabColor one{toLab(first)};
   const LabColor two{toLab(second)};
-  const float dl{one.lightness - two.lightness};
-  const float da{one.a - two.a};
-  const float db{one.b - two.b};
-  return std::sqrt(dl * dl + da * da + db * db);
+  const float deltaL{one.lightness - two.lightness};
+  const float deltaA{one.a - two.a};
+  const float deltaB{one.b - two.b};
+  return std::sqrt(deltaL * deltaL + deltaA * deltaA + deltaB * deltaB);
 }
 
 RgbColor simulateVision(RgbColor color, Vision vision)

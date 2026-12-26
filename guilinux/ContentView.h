@@ -72,6 +72,7 @@ public:
 
   /// Snapshot for a print job — Bookmarks is copy-safe, which is how
   /// PrintConfiguration already carries it across to the Win32 worker.
+  // NOLINTNEXTLINE(cppcoreguidelines-slicing): the marks only, leaving the store's file behind
   [[nodiscard]] fview::Bookmarks getBookmarksSnapshot() const { return _bookmarkStore; }
 
   void bookmarkToggle();
@@ -147,7 +148,7 @@ protected:
 
 private slots:
   /// GUI-thread dispatch for QtNotifier events (queued connection)
-  void onNotified(int event, quint64 a, quint64 b, void* payload);
+  void onNotified(int event, quint64 first, quint64 second, void* payload);
   void onVScrollAction(int action);
   void onVScrollReleased();
   void onHScrollAction(int action);
@@ -205,9 +206,9 @@ private:
   // provider (worker thread holding the notifier pointer) is destroyed before
   // the notifier, and the model (holding a cache reference) before the cache.
   fview::LineCacheT<char> _lineCache{};
-  fview::ScrollModelT<char> _model;
-  QtNotifier _notifier;
-  fview::DataProviderT<char> _dataProvider;
+  fview::ScrollModelT<char> _model{_lineCache};
+  QtNotifier _notifier{};
+  fview::DataProviderT<char> _dataProvider{[](const fview::FormattedBlockPtr& block) { return block; }};
   fview::StdBookmarkStore _bookmarkStore{};
   std::vector<std::string> _titles{};
   bool _showTitles{false};

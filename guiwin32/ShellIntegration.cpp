@@ -4,18 +4,20 @@
 
 namespace {
 
-constexpr wchar_t SHELL_KEY[]   = L"Software\\Classes\\*\\shell\\FView";
-constexpr wchar_t COMMAND_KEY[] = L"Software\\Classes\\*\\shell\\FView\\command";
-constexpr wchar_t VERB_LABEL[]  = L"Open with FView";
+constexpr wchar_t SHELL_KEY[]{L"Software\\Classes\\*\\shell\\FView"};
+constexpr wchar_t COMMAND_KEY[]{L"Software\\Classes\\*\\shell\\FView\\command"};
+constexpr wchar_t VERB_LABEL[]{L"Open with FView"};
 
 std::string toUtf8(const wchar_t* wide)
 {
-  int n{WideCharToMultiByte(CP_UTF8, 0, wide, -1, nullptr, 0, nullptr, nullptr)};
-  if (n <= 0)
+  const int length{WideCharToMultiByte(CP_UTF8, 0, wide, -1, nullptr, 0, nullptr, nullptr)};
+  if (length <= 0)
+  {
     return {};
-  std::string s(static_cast<size_t>(n) - 1, '\0');
-  WideCharToMultiByte(CP_UTF8, 0, wide, -1, s.data(), n, nullptr, nullptr);
-  return s;
+  }
+  std::string utf8(static_cast<size_t>(length) - 1, '\0');
+  WideCharToMultiByte(CP_UTF8, 0, wide, -1, utf8.data(), length, nullptr, nullptr);
+  return utf8;
 }
 
 LSTATUS setStringValue(HKEY hKey, const wchar_t* valueName, const std::wstring& data)
@@ -27,7 +29,8 @@ LSTATUS setStringValue(HKEY hKey, const wchar_t* valueName, const std::wstring& 
 
 } // namespace
 
-namespace fview {
+namespace fview
+{
 
 LSTATUS registerShellEntry()
 {
@@ -46,7 +49,9 @@ LSTATUS registerShellEntry()
 
   status = setStringValue(hVerbKey, nullptr, VERB_LABEL);
   if (status == ERROR_SUCCESS)
+  {
     status = setStringValue(hVerbKey, L"Icon", std::wstring{exePath} + L",0");
+  }
   RegCloseKey(hVerbKey);
 
   if (status != ERROR_SUCCESS)
@@ -64,14 +69,18 @@ LSTATUS registerShellEntry()
     return status;
   }
 
-  std::wstring commandValue{L"\"" + std::wstring{exePath} + L"\" \"%1\""};
+  const std::wstring commandValue{L"\"" + std::wstring{exePath} + L"\" \"%1\""};
   status = setStringValue(hCmdKey, nullptr, commandValue);
   RegCloseKey(hCmdKey);
 
   if (status == ERROR_SUCCESS)
+  {
     SPDLOG_INFO("register: shell entry registered");
+  }
   else
+  {
     SPDLOG_ERROR("register: RegSetValueEx(command) failed={}", status);
+  }
 
   return status;
 }
@@ -86,9 +95,13 @@ LSTATUS unregisterShellEntry()
     return ERROR_SUCCESS;
   }
   if (status == ERROR_SUCCESS)
+  {
     SPDLOG_INFO("unregister: shell entry removed");
+  }
   else
+  {
     SPDLOG_ERROR("unregister: RegDeleteTree failed={}", status);
+  }
   return status;
 }
 

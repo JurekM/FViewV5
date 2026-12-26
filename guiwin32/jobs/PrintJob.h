@@ -58,8 +58,8 @@ private:
   // page draws the same furniture without being a print job.
 
   fview::WorkerNotifier* _notifier{nullptr};
-  PrintElements   _print;
-  fview::Manager  _manager;
+  PrintElements   _print;  // from the constructor's printer DC and configuration
+  fview::Manager  _manager{};
   DWORD           _fromPage{0};   // 1-based; 0 = all
   DWORD           _toPage{0};
   WORD            _copies{1};

@@ -27,7 +27,7 @@ public:
   struct FileMetadata
   {
     uint64_t fileSize{0};
-    std::wstring filePath;
+    std::wstring filePath{};
     std::wstring message{};
     bool isValid{false};
   };
@@ -44,7 +44,7 @@ public:
   /// @brief Result data from worker
   struct DataResult
   {
-    fview::FormattedBlockWideList blocks;
+    fview::FormattedBlockWideList blocks{};
   };
 
   DataProvider();
@@ -86,5 +86,5 @@ private:
   [[nodiscard]] static Core::DataRequest toCore(const DataRequest& request);
 
   WinMessageNotifier _notifier{};
-  Core _core;
+  Core _core{[](const fview::FormattedBlockPtr& block) { return fview::convertToWide(block); }};
 };

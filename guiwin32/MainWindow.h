@@ -48,7 +48,7 @@ public:
 
   void setVersionString(const std::wstring& version)
   {
-    versionString = version;
+    _versionString = version;
   }
 
   void setLogPath(const std::filesystem::path& logPath)
@@ -69,35 +69,35 @@ private:
   LRESULT handleMessage(UINT msg, WPARAM wParam, LPARAM lParam);
 
   // Message handlers — all bool(WPARAM, LPARAM); true = handled (return 0)
-  bool onCreate(WPARAM, LPARAM);
-  bool onDestroy(WPARAM, LPARAM);
-  bool onClose(WPARAM, LPARAM);
-  bool onResize(WPARAM, LPARAM);
-  bool onDpiChanged(WPARAM, LPARAM);
-  bool onTimer(WPARAM, LPARAM);
-  bool onCommand(WPARAM, LPARAM);
-  bool onInitMenuPopup(WPARAM, LPARAM);
+  bool onCreate(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onDestroy(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onClose(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onResize(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onDpiChanged(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onTimer(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onCommand(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onInitMenuPopup(WPARAM /*wParam*/, LPARAM /*lParam*/);
   bool onKeyDown(WPARAM wParam, LPARAM lParam);
-  bool onDropFiles(WPARAM, LPARAM);
-  bool onFileOpened(WPARAM, LPARAM);
-  bool onError(WPARAM, LPARAM);
-  bool onUpdateStatus(WPARAM, LPARAM);
-  bool onSearchStatus(WPARAM, LPARAM);
-  bool onStatusMessage(WPARAM, LPARAM);
-  bool onSearchProgress(WPARAM, LPARAM);
-  bool onBookmarkChanged(WPARAM, LPARAM);
-  bool onExportProgress(WPARAM, LPARAM);
-  bool onExportDone(WPARAM, LPARAM);
-  bool onPrintProgress(WPARAM, LPARAM);
-  bool onPrintFinalizing(WPARAM, LPARAM);
-  bool onPrintDone(WPARAM, LPARAM);
+  bool onDropFiles(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onFileOpened(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onError(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onUpdateStatus(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onSearchStatus(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onStatusMessage(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onSearchProgress(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onBookmarkChanged(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onExportProgress(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onExportDone(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onPrintProgress(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onPrintFinalizing(WPARAM /*wParam*/, LPARAM /*lParam*/);
+  bool onPrintDone(WPARAM /*wParam*/, LPARAM /*lParam*/);
 
   // File operations
-  void onFileOpen(UINT);
+  void onFileOpen(UINT /*commandId*/);
   void openFile(const std::wstring& filePath);
 
   // Settings
-  void onSettings(UINT);
+  void onSettings(UINT /*commandId*/);
 
   /// @brief Position content window and status bar
   void layoutChildren();
@@ -117,10 +117,10 @@ private:
   void onFormatMenuCommand(UINT commandId);
 
   // File menu handlers
-  void onFileClose(UINT);
-  void onFileExit(UINT);
-  void onFilePrint(UINT);
-  void onFilePageSetup(UINT);
+  void onFileClose(UINT /*commandId*/);
+  void onFileExit(UINT /*commandId*/);
+  void onFilePrint(UINT /*commandId*/);
+  void onFilePageSetup(UINT /*commandId*/);
 
   /// @brief Run the system Page Setup dialog owned by @p owner, then persist the result.
   /// @details Takes the owner rather than assuming _hwnd because the Settings dialog's
@@ -130,8 +130,8 @@ private:
 
   /// @brief Build the session DEVMODE on first use.
   void ensureSessionDevMode();
-  void onFileExport(UINT);
-  void onFileStop(UINT);
+  void onFileExport(UINT /*commandId*/);
+  void onFileStop(UINT /*commandId*/);
 
   /// @brief Add or promote a file path in the recent files list and persist
   void updateRecentFiles(const std::wstring& filePath);
@@ -141,46 +141,46 @@ private:
 
   // View menu handlers
   void zoomFont(UINT commandId);
-  void onViewWrap(UINT);
-  void onRefresh(UINT);
-  void onGotoOffset(UINT);
+  void onViewWrap(UINT /*commandId*/);
+  void onRefresh(UINT /*commandId*/);
+  void onGotoOffset(UINT /*commandId*/);
 
   // Help menu handlers
-  void onViewShowTitles(UINT);
-  void onViewShowGutter(UINT);
-  void onViewCaptureTitles(UINT);
-  void onViewClearTitles(UINT);
+  void onViewShowTitles(UINT /*commandId*/);
+  void onViewShowGutter(UINT /*commandId*/);
+  void onViewCaptureTitles(UINT /*commandId*/);
+  void onViewClearTitles(UINT /*commandId*/);
   /// @brief Push the current titles and the screen flag into the view.
   void applyTitles();
-  void onHelpAbout(UINT);
-  void onHelpOpenLog(UINT);
-  void onHelpDetailedLog(UINT);
+  void onHelpAbout(UINT /*commandId*/);
+  void onHelpOpenLog(UINT /*commandId*/);
+  void onHelpDetailedLog(UINT /*commandId*/);
 #ifndef NDEBUG
   void onHelpHealFaults(UINT);
 #endif
   static INT_PTR CALLBACK aboutDialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
   // Edit menu handlers
-  void onEditCopy(UINT);
-  void onEditSelectAll(UINT);
+  void onEditCopy(UINT /*commandId*/);
+  void onEditSelectAll(UINT /*commandId*/);
 
   // Find bar helpers
-  void onFindOpen(UINT);
-  void onFindClose(UINT);
-  void onFindNext(UINT);
-  void onFindPrev(UINT);
-  void onFindBookmarkAll(UINT);
-  void onFindStop(UINT);
+  void onFindOpen(UINT /*commandId*/);
+  void onFindClose(UINT /*commandId*/);
+  void onFindNext(UINT /*commandId*/);
+  void onFindPrev(UINT /*commandId*/);
+  void onFindBookmarkAll(UINT /*commandId*/);
+  void onFindStop(UINT /*commandId*/);
   void onSearchStarted();
 
   // Bookmark command handlers
-  void onBookmarkToggle(UINT);
-  void onBookmarkNext(UINT);
-  void onErrorNext(UINT);
-  void onErrorPrev(UINT);
-  void onBookmarkPrev(UINT);
-  void onBookmarkClear(UINT);
-  void onBookmarkSave(UINT);
+  void onBookmarkToggle(UINT /*commandId*/);
+  void onBookmarkNext(UINT /*commandId*/);
+  void onErrorNext(UINT /*commandId*/);
+  void onErrorPrev(UINT /*commandId*/);
+  void onBookmarkPrev(UINT /*commandId*/);
+  void onBookmarkClear(UINT /*commandId*/);
+  void onBookmarkSave(UINT /*commandId*/);
 
   /// @brief Switch to a different formatter
   /// @param formatterName Formatter ID (e.g., "text", "hex")
@@ -231,7 +231,7 @@ private:
   std::string _colorsNote{};
 
   // Version string for About dialog
-  std::wstring versionString{L"FView GUI version"};
+  std::wstring _versionString{L"FView GUI version"};
 
   // Log file path (empty if logging is disabled for this session)
   std::filesystem::path _logPath{};
@@ -289,5 +289,5 @@ private:
   static constexpr UINT RESIZE_DEBOUNCE_MS{250};
 
   // Window class name
-  static constexpr wchar_t CLASS_NAME[] = L"FViewV5MainWindow";
+  static constexpr wchar_t CLASS_NAME[]{L"FViewV5MainWindow"};
 };

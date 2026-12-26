@@ -10,7 +10,7 @@ using namespace std::string_literals;
 // Test FormattedBlock::getLine with valid data
 TEST(FormattedDataTests, GetLine_ValidIndex_ReturnsCorrectLine)
 {
-  auto block = std::make_shared<FormattedBlock>();
+  auto block{std::make_shared<FormattedBlock>()};
 
   // Build textBuffer with null-terminated lines
   LineDescriptor line1{};
@@ -43,19 +43,19 @@ TEST(FormattedDataTests, GetLine_ValidIndex_ReturnsCorrectLine)
   block->lines.push_back(line3);
 
   // Test getLine
-  auto result1 = block->getLine(0);
+  auto result1{block->getLine(0)};
   EXPECT_EQ(result1.text, "Hello");
   EXPECT_EQ(result1.information.fileOffset, 0);
   EXPECT_EQ(result1.information.fileBytes, 6);
   EXPECT_FALSE(result1.information.isLastLine);
   EXPECT_FALSE(result1.information.isEndOfFile);
 
-  auto result2 = block->getLine(1);
+  auto result2{block->getLine(1)};
   EXPECT_EQ(result2.text, "World");
   EXPECT_EQ(result2.information.fileOffset, 6);
   EXPECT_FALSE(result2.information.isLastLine);
 
-  auto result3 = block->getLine(2);
+  auto result3{block->getLine(2)};
   EXPECT_EQ(result3.text, "Test");
   EXPECT_EQ(result3.information.fileOffset, 12);
   EXPECT_TRUE(result3.information.isLastLine);
@@ -65,7 +65,7 @@ TEST(FormattedDataTests, GetLine_ValidIndex_ReturnsCorrectLine)
 // Test getLine with invalid index
 TEST(FormattedDataTests, GetLine_InvalidIndex_ReturnsError)
 {
-  auto block = std::make_shared<FormattedBlock>();
+  auto block{std::make_shared<FormattedBlock>()};
   block->textBuffer = "Test\0"s;
 
   LineDescriptor line{};
@@ -74,7 +74,7 @@ TEST(FormattedDataTests, GetLine_InvalidIndex_ReturnsError)
   block->lines.push_back(line);
 
   // Request out-of-bounds index
-  auto result = block->getLine(1);
+  auto result{block->getLine(1)};
   EXPECT_TRUE(result.information.isErrorMessage);
   EXPECT_TRUE(result.text.find("ERROR") != std::string_view::npos);
 }
@@ -82,7 +82,7 @@ TEST(FormattedDataTests, GetLine_InvalidIndex_ReturnsError)
 // Test getLine with corrupted buffer offset
 TEST(FormattedDataTests, GetLine_CorruptedOffset_ReturnsError)
 {
-  auto block = std::make_shared<FormattedBlock>();
+  auto block{std::make_shared<FormattedBlock>()};
   block->textBuffer = "Test\0"s;
 
   LineDescriptor line{};
@@ -90,7 +90,7 @@ TEST(FormattedDataTests, GetLine_CorruptedOffset_ReturnsError)
   line.lineLength = 4;
   block->lines.push_back(line);
 
-  auto result = block->getLine(0);
+  auto result{block->getLine(0)};
   EXPECT_TRUE(result.information.isErrorMessage);
   EXPECT_TRUE(result.text.find("ERROR") != std::string_view::npos);
 }
@@ -98,13 +98,13 @@ TEST(FormattedDataTests, GetLine_CorruptedOffset_ReturnsError)
 // Test errorBlock factory function
 TEST(FormattedDataTests, ErrorBlock_CreatesBlockWithErrorMessage)
 {
-  auto block = FormattedBlock::errorBlock("Test error message");
+  auto block{FormattedBlock::errorBlock("Test error message")};
 
   ASSERT_EQ(block->lines.size(), 1);
   EXPECT_TRUE(block->lines[0].isErrorMessage);
   EXPECT_EQ(block->lines[0].lineLength, 18);  // "Test error message" length
 
-  auto line = block->getLine(0);
+  auto line{block->getLine(0)};
   EXPECT_EQ(line.text, "Test error message");
   EXPECT_TRUE(line.information.isErrorMessage);
 }
@@ -112,7 +112,7 @@ TEST(FormattedDataTests, ErrorBlock_CreatesBlockWithErrorMessage)
 // Test errorLine static function
 TEST(FormattedDataTests, ErrorLine_CreatesLineWithMessage)
 {
-  auto line = FormattedBlock::errorLine("Error text");
+  auto line{FormattedBlock::errorLine("Error text")};
 
   EXPECT_TRUE(line.information.isErrorMessage);
   EXPECT_EQ(line.text, "Error text");
@@ -121,7 +121,7 @@ TEST(FormattedDataTests, ErrorLine_CreatesLineWithMessage)
 // Test isIncomplete flag
 TEST(FormattedDataTests, LineInformation_IsIncomplete_PropagatesCorrectly)
 {
-  auto block = std::make_shared<FormattedBlock>();
+  auto block{std::make_shared<FormattedBlock>()};
   block->textBuffer = "Incomplete\0"s;
 
   LineDescriptor line{};
@@ -130,24 +130,24 @@ TEST(FormattedDataTests, LineInformation_IsIncomplete_PropagatesCorrectly)
   line.isIncomplete = true;
   block->lines.push_back(line);
 
-  auto result = block->getLine(0);
+  auto result{block->getLine(0)};
   EXPECT_TRUE(result.information.isIncomplete);
 }
 
 // Test empty block
 TEST(FormattedDataTests, EmptyBlock_HandledCorrectly)
 {
-  auto block = std::make_shared<FormattedBlock>();
+  auto block{std::make_shared<FormattedBlock>()};
 
   // No lines
-  auto result = block->getLine(0);
+  auto result{block->getLine(0)};
   EXPECT_TRUE(result.information.isErrorMessage);
 }
 
 // Test multiple lines with various flags
 TEST(FormattedDataTests, MultipleLines_FlagsSetCorrectly)
 {
-  auto block = std::make_shared<FormattedBlock>();
+  auto block{std::make_shared<FormattedBlock>()};
   block->textBuffer.append("Line1");
   block->textBuffer.push_back('\0');
   block->textBuffer.append("Line2");
@@ -181,13 +181,13 @@ TEST(FormattedDataTests, MultipleLines_FlagsSetCorrectly)
 
   block->lines.push_back(line2);
 
-  auto result1 = block->getLine(0);
+  auto result1{block->getLine(0)};
   EXPECT_FALSE(result1.information.isLastLine);
   EXPECT_FALSE(result1.information.isIncomplete);
   EXPECT_FALSE(result1.information.isEndOfFile);
   EXPECT_FALSE(result1.information.isErrorMessage);
 
-  auto result2 = block->getLine(1);
+  auto result2{block->getLine(1)};
   EXPECT_TRUE(result2.information.isLastLine);
   EXPECT_TRUE(result2.information.isIncomplete);
   EXPECT_TRUE(result2.information.isEndOfFile);

@@ -43,7 +43,8 @@ class SearchWorker
 {
 public:
   SearchWorker() = default;
-  ~SearchWorker() { cancel(); }
+  // cancel() waits only on a valid() future, the one case in which wait() cannot throw.
+  ~SearchWorker() { cancel(); }  // NOLINT(bugprone-exception-escape)
 
   SearchWorker(const SearchWorker&)            = delete;
   SearchWorker& operator=(const SearchWorker&) = delete;
@@ -93,27 +94,27 @@ private:
 
   void run(bool isForward,
            WorkerNotifier* notify,
-           std::string filePath,
-           std::string formatterName,
-           fview::FormatterOptions options,
+           const std::string& filePath,
+           const std::string& formatterName,
+           const fview::FormatterOptions& options,
            uint64_t offset,
            std::string query,
            bool caseSensitive);
 
   void runAll(WorkerNotifier* notify,
-              std::string filePath,
-              std::string formatterName,
-              fview::FormatterOptions options,
+              const std::string& filePath,
+              const std::string& formatterName,
+              const fview::FormatterOptions& options,
               std::string query,
               bool caseSensitive);
 
   void runStart(WorkerNotifier* notify,
-                std::string filePath,
-                std::string formatterName,
-                fview::FormatterOptions options,
-                std::shared_ptr<const ExportRange> range);
+                const std::string& filePath,
+                const std::string& formatterName,
+                const fview::FormatterOptions& options,
+                const std::shared_ptr<const ExportRange>& range);
 
-  std::future<void> _future;
+  std::future<void> _future{};
   std::atomic<bool> _cancelRequested{false};
 };
 

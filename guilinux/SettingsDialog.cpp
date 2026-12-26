@@ -342,9 +342,9 @@ void SettingsDialog::buildDisplayTab()
   // resynced by MainWindow::onToolsSettings() after OK.
   _showTitles = new QCheckBox{tr("Show titles"), page};
   _showTitles->setChecked(_working.layout.display.showTitles);
-  connect(_showTitles, &QCheckBox::toggled, this, [this](bool on)
+  connect(_showTitles, &QCheckBox::toggled, this, [this](bool checked)
   {
-    _working.layout.display.showTitles = on;
+    _working.layout.display.showTitles = checked;
     // The preview draws the pinned band when this is on, so it has to repaint — a writing
     // control that skips the repaint looks like it does nothing.
     if (nullptr != _displayPreview)
@@ -359,9 +359,9 @@ void SettingsDialog::buildDisplayTab()
   // it and is resynced by MainWindow::onToolsSettings() after OK.
   _showGutter = new QCheckBox{tr("Show gutter"), page};
   _showGutter->setChecked(_working.layout.display.showGutter);
-  connect(_showGutter, &QCheckBox::toggled, this, [this](bool on)
+  connect(_showGutter, &QCheckBox::toggled, this, [this](bool checked)
   {
-    _working.layout.display.showGutter = on;
+    _working.layout.display.showGutter = checked;
     if (nullptr != _displayPreview)
     {
       _displayPreview->refresh();
@@ -441,9 +441,9 @@ void SettingsDialog::buildElementGrid(QWidget* page, QVBoxLayout* pageLayout)
 
     auto* bold{new QCheckBox{group}};
     bold->setChecked(style.bold);
-    connect(bold, &QCheckBox::toggled, this, [this, element](bool on)
+    connect(bold, &QCheckBox::toggled, this, [this, element](bool checked)
             {
-              styleFor(_working.appearance.display.body, element).bold = on;
+              styleFor(_working.appearance.display.body, element).bold = checked;
               // Text seeds every row's composed bold (StyleComposer.cpp), so toggling IT
               // has to repaint every patch, not just its own — the same rule
               // syncElementRow already applies for the font dialog's path.
@@ -454,9 +454,9 @@ void SettingsDialog::buildElementGrid(QWidget* page, QVBoxLayout* pageLayout)
 
     auto* italic{new QCheckBox{group}};
     italic->setChecked(style.italic);
-    connect(italic, &QCheckBox::toggled, this, [this, element](bool on)
+    connect(italic, &QCheckBox::toggled, this, [this, element](bool checked)
             {
-              styleFor(_working.appearance.display.body, element).italic = on;
+              styleFor(_working.appearance.display.body, element).italic = checked;
               element == ElementId::Text ? refreshAllRows() : refreshRow(element);
             });
     grid->addWidget(italic, row, 4);

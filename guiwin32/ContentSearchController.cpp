@@ -67,7 +67,8 @@ std::vector<fview::MatchHighlight> ContentSearchController::makeHighlights(const
       while (pos != std::wstring::npos)
       {
         const bool isActive{pos == activeMatchWcharStart};
-        highlights.push_back({line.information.fileOffset, pos, wQuerySearch.size(), isActive});
+        highlights.push_back({.lineOffset = line.information.fileOffset, .wcharStart = pos,
+                              .wcharLength = wQuerySearch.size(), .isActive = isActive});
         pos = lineText.find(wQuerySearch, pos + std::max(wQuerySearch.size(), size_t{1}));
       }
     }

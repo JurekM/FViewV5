@@ -67,10 +67,10 @@ TEST(SelectionControllerTests, PlainClick_ReportsClickedLine_NoSelection)
   EXPECT_TRUE(down.capture);
   EXPECT_TRUE(down.repaint);
 
-  auto up{sel.buttonUp(cache)};
-  EXPECT_TRUE(up.release);
-  ASSERT_TRUE(up.clickedLine.has_value());
-  EXPECT_EQ(*up.clickedLine, 8U);          // line 2 starts at offset 8
+  auto effects{sel.buttonUp(cache)};
+  EXPECT_TRUE(effects.release);
+  ASSERT_TRUE(effects.clickedLine.has_value());
+  EXPECT_EQ(*effects.clickedLine, 8U);          // line 2 starts at offset 8
   EXPECT_TRUE(sel.state().isEmpty());
   EXPECT_TRUE(sel.text().empty());
 }
@@ -87,8 +87,8 @@ TEST(SelectionControllerTests, Drag_CommitsSelectionText)
   auto move{sel.mouseMove({.lineOffset = 4, .charIndex = 3})};
   EXPECT_TRUE(move.repaint);
 
-  auto up{sel.buttonUp(cache)};
-  EXPECT_FALSE(up.clickedLine.has_value());
+  auto effects{sel.buttonUp(cache)};
+  EXPECT_FALSE(effects.clickedLine.has_value());
   EXPECT_FALSE(sel.state().isEmpty());
   EXPECT_EQ(sel.text(), L"L00\r\nL01");     // full line 0 + line 1 up to char 3
 }
@@ -104,8 +104,8 @@ TEST(SelectionControllerTests, OneCharacterDrag_CommitsSelection)
   sel.buttonDown({.lineOffset = 4, .charIndex = 0}, false, 10, 10, quietEnv(), cache);
   sel.mouseMove({.lineOffset = 4, .charIndex = 1});
 
-  auto up{sel.buttonUp(cache)};
-  EXPECT_FALSE(up.clickedLine.has_value());
+  auto effects{sel.buttonUp(cache)};
+  EXPECT_FALSE(effects.clickedLine.has_value());
   EXPECT_FALSE(sel.state().isEmpty());
   EXPECT_EQ(sel.text(), L"L");
 }
@@ -121,9 +121,9 @@ TEST(SelectionControllerTests, MovementWithinOneCharacter_StillCountsAsClick)
   sel.buttonDown({.lineOffset = 4, .charIndex = 3}, false, 200, 10, quietEnv(), cache);
   sel.mouseMove({.lineOffset = 4, .charIndex = 3});  // same point, far away
 
-  auto up{sel.buttonUp(cache)};
-  ASSERT_TRUE(up.clickedLine.has_value());
-  EXPECT_EQ(*up.clickedLine, 4U);
+  auto effects{sel.buttonUp(cache)};
+  ASSERT_TRUE(effects.clickedLine.has_value());
+  EXPECT_EQ(*effects.clickedLine, 4U);
   EXPECT_TRUE(sel.state().isEmpty());
 }
 
@@ -138,9 +138,9 @@ TEST(SelectionControllerTests, ClickThenShiftClick_SelectsFromTheClickedPoint)
   ASSERT_TRUE(sel.state().isEmpty());
 
   sel.buttonDown({.lineOffset = 12, .charIndex = 2}, true, 30, 70, quietEnv(), cache);
-  auto up{sel.buttonUp(cache)};
+  auto effects{sel.buttonUp(cache)};
 
-  EXPECT_FALSE(up.clickedLine.has_value());
+  EXPECT_FALSE(effects.clickedLine.has_value());
   EXPECT_EQ(sel.state().anchor, (SelectionPoint{.lineOffset = 4, .charIndex = 1}));
   EXPECT_EQ(sel.state().active, (SelectionPoint{.lineOffset = 12, .charIndex = 2}));
   EXPECT_EQ(sel.text(), L"01\r\nL02\r\nL0");
@@ -158,10 +158,10 @@ TEST(SelectionControllerTests, Clear_ForgetsTheClickedPoint)
   sel.clear();
 
   sel.buttonDown({.lineOffset = 12, .charIndex = 2}, true, 30, 70, quietEnv(), cache);
-  auto up{sel.buttonUp(cache)};
+  auto effects{sel.buttonUp(cache)};
 
-  ASSERT_TRUE(up.clickedLine.has_value());   // an ordinary click
-  EXPECT_EQ(*up.clickedLine, 12U);
+  ASSERT_TRUE(effects.clickedLine.has_value());   // an ordinary click
+  EXPECT_EQ(*effects.clickedLine, 12U);
   EXPECT_TRUE(sel.state().isEmpty());
 }
 
@@ -194,9 +194,9 @@ TEST(SelectionControllerTests, ShiftClick_ExtendsExistingSelection)
   ASSERT_EQ(sel.state().anchor.lineOffset, 0U);
 
   sel.buttonDown({.lineOffset = 12, .charIndex = 2}, true, 100, 80, quietEnv(), cache);  // shift+click on line 3
-  auto up{sel.buttonUp(cache)};
+  auto effects{sel.buttonUp(cache)};
 
-  EXPECT_FALSE(up.clickedLine.has_value());                   // never a plain click
+  EXPECT_FALSE(effects.clickedLine.has_value());                   // never a plain click
   EXPECT_EQ(sel.state().anchor.lineOffset, 0U);               // anchor kept
   EXPECT_EQ(sel.state().active.lineOffset, 12U);              // extended to line 3
   EXPECT_EQ(sel.text(), L"L00\r\nL01\r\nL02\r\nL0");          // committed
@@ -284,11 +284,11 @@ TEST(SelectionControllerTests, ByteRange_EndAtColumnZero_LeavesThatLineOut)
   EXPECT_EQ(bytes, 12U);   // lines at 4, 8 and 12; the line at 16 is not selected
 
   // Dragged upwards, the same: ordered() puts column 0 of line 16 at the end.
-  SelectionController up;
-  up.buttonDown({.lineOffset = 16, .charIndex = 0}, false, 10, 10, quietEnv(), cache);
-  up.mouseMove({.lineOffset = 4, .charIndex = 0});
-  up.buttonUp(cache);
-  auto [upStart, upBytes]{up.byteRange(cache)};
+  SelectionController controller;
+  controller.buttonDown({.lineOffset = 16, .charIndex = 0}, false, 10, 10, quietEnv(), cache);
+  controller.mouseMove({.lineOffset = 4, .charIndex = 0});
+  controller.buttonUp(cache);
+  auto [upStart, upBytes]{controller.byteRange(cache)};
   EXPECT_EQ(upStart, 4U);
   EXPECT_EQ(upBytes, 12U);
 }

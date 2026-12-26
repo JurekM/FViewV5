@@ -6,6 +6,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "HexDumpFormatter.h"
@@ -15,9 +16,9 @@ namespace fview
 
 std::string HexDumpFormatter::byteToHex(uint8_t byte) const
 {
-  const static char UPPER_HEX_DIGITS[17] = "0123456789ABCDEF";
-  const static char LOWER_HEX_DIGITS[17] = "0123456789abcdef";
-  const char* hexDigits{_settings.uppercase ? UPPER_HEX_DIGITS : LOWER_HEX_DIGITS};
+  static constexpr std::string_view UPPER_HEX_DIGITS{"0123456789ABCDEF"};
+  static constexpr std::string_view LOWER_HEX_DIGITS{"0123456789abcdef"};
+  const std::string_view hexDigits{_settings.uppercase ? UPPER_HEX_DIGITS : LOWER_HEX_DIGITS};
   std::string hex{"00"};
   hex[0] = hexDigits[(static_cast<unsigned>(byte) >> 4U) & 0x0FU];
   hex[1] = hexDigits[byte & 0x0FU];
@@ -26,13 +27,13 @@ std::string HexDumpFormatter::byteToHex(uint8_t byte) const
 
 std::string HexDumpFormatter::offsetToHex(uint64_t offset)
 {
-  const static char HEX_DIGITS[17] = "0123456789ABCDEF";
+  const static char HEX_DIGITS[17]{"0123456789ABCDEF"};
 
   const unsigned bits{64U - static_cast<unsigned>(std::countl_zero(offset))};
   const unsigned hexDigitsCount{std::max(8U, (bits + 3U) / 4U)};
 
   std::string hex(hexDigitsCount, '0');
-  for (unsigned i = 0; i < hexDigitsCount; ++i)
+  for (unsigned i{0}; i < hexDigitsCount; ++i)
   {
     hex[hexDigitsCount - 1 - i] = HEX_DIGITS[(offset >> (i * 4)) & 0x0FU];
   }
@@ -64,14 +65,14 @@ FormattedBlockList HexDumpFormatter::format(const ChunkPtr& chunk)
 FormattedBlockList HexDumpFormatter::processHexData(const std::vector<uint8_t>& data, const ChunkDescriptor& chunk) const
 {
   FormattedBlockList blocks;
-  auto block = std::make_shared<FormattedBlock>();
+  auto block{std::make_shared<FormattedBlock>()};
 
   std::ostringstream textBuffer;
   uint64_t currentOffset{chunk.fileOffset};
   size_t bufferOffset{0};
 
   // Process data in bytesPerLine-sized chunks
-  for (size_t i = 0; i < data.size(); i += _settings.bytesPerLine)
+  for (size_t i{0}; i < data.size(); i += _settings.bytesPerLine)
   {
     const size_t lineSize{std::min(static_cast<size_t>(_settings.bytesPerLine), data.size() - i)};
 
@@ -130,7 +131,7 @@ std::string HexDumpFormatter::formatHexLine(const uint8_t* data, size_t dataSize
   line << offsetToHex(fileOffset) << ": ";
 
   // Hex bytes (bytesPerLine bytes, grouped every groupBy bytes)
-  for (size_t i = 0; i < _settings.bytesPerLine; ++i)
+  for (size_t i{0}; i < _settings.bytesPerLine; ++i)
   {
     if (i < dataSize)
     {
@@ -156,7 +157,7 @@ std::string HexDumpFormatter::formatHexLine(const uint8_t* data, size_t dataSize
   line << " |";
 
   // ASCII representation
-  for (size_t i = 0; i < _settings.bytesPerLine; ++i)
+  for (size_t i{0}; i < _settings.bytesPerLine; ++i)
   {
     if (i < dataSize)
     {

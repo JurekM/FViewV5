@@ -19,7 +19,7 @@ namespace
 /// the point of resolving through one function rather than one per dialog.
 [[nodiscard]] IDWriteFactory* sharedFactory()
 {
-  static wil::com_ptr<IDWriteFactory> factory{[]
+  static const wil::com_ptr<IDWriteFactory> factory{[]
   {
     wil::com_ptr<IDWriteFactory> created;
     DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),

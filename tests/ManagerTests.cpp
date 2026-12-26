@@ -11,6 +11,9 @@
 
 using namespace fview;
 
+namespace
+{
+
 class ManagerTests : public ::testing::Test
 {
 protected:
@@ -69,14 +72,16 @@ protected:
     return {lines, bytes};
   }
 
-  std::string _testFilePath;
+  std::string _testFilePath{};
 };
+
+}  // namespace
 
 // Test start() with valid file
 TEST_F(ManagerTests, Start_ValidFile_Succeeds)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
 
   EXPECT_TRUE(info.exists);
   EXPECT_GT(info.fileSize, 0);
@@ -87,7 +92,7 @@ TEST_F(ManagerTests, Start_ValidFile_Succeeds)
 TEST_F(ManagerTests, Start_NonExistentFile_ReturnsError)
 {
   Manager manager;
-  auto info = manager.start("nonexistent.txt", "auto", "text", {}, 0, 0, 0);
+  auto info{manager.start("nonexistent.txt", "auto", "text", {}, 0, 0, 0)};
 
   EXPECT_FALSE(info.exists);
   EXPECT_FALSE(info.errorMessage.empty());
@@ -108,15 +113,15 @@ TEST_F(ManagerTests, GetNext_ValidFile_ReturnsFormattedBlocks)
   Manager manager;
   manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
 
-  auto blocks = manager.getNext();
+  auto blocks{manager.getNext()};
 
   EXPECT_FALSE(blocks.empty());
   ASSERT_GT(blocks.size(), 0);
 
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_GT(block->lines.size(), 0);
 
-  auto line = block->getLine(0);
+  auto line{block->getLine(0)};
   EXPECT_EQ(line.text, "Line 1");
 }
 
@@ -126,10 +131,10 @@ TEST_F(ManagerTests, StreamingAPI_MultipleGetNext_ReturnsAllData)
   Manager manager;
   manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
 
-  size_t totalLines = 0;
+  size_t totalLines{0};
   while (manager.hasMore())
   {
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     for (const auto& block : blocks)
     {
       totalLines += block->lines.size();
@@ -145,9 +150,9 @@ TEST_F(ManagerTests, Start_WithOffset_StartsAtCorrectPosition)
   Manager manager;
   manager.start(_testFilePath, "auto", "text", {}, 7, 0, 0);  // Skip "Line 1\n"
 
-  auto blocks = manager.getNext();
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  auto blocks{manager.getNext()};
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
 
   EXPECT_EQ(line.text, "Line 2");
 }
@@ -158,9 +163,9 @@ TEST_F(ManagerTests, Start_HexFormat_ProducesHexOutput)
   Manager manager;
   manager.start(_testFilePath, "auto", "hex", {}, 0, 0, 0);
 
-  auto blocks = manager.getNext();
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  auto blocks{manager.getNext()};
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
 
   // Hex format should start with offset
   EXPECT_TRUE(line.text.find("00000000:") != std::string_view::npos);
@@ -170,7 +175,7 @@ TEST_F(ManagerTests, Start_HexFormat_ProducesHexOutput)
 TEST_F(ManagerTests, Start_AutoType_DetectsFile)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
 
   EXPECT_TRUE(info.exists);
   EXPECT_TRUE(manager.hasMore());
@@ -180,7 +185,7 @@ TEST_F(ManagerTests, Start_AutoType_DetectsFile)
 TEST_F(ManagerTests, Start_FileType_Works)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "file", "text", {}, 0, 0, 0);
+  auto info{manager.start(_testFilePath, "file", "text", {}, 0, 0, 0)};
 
   EXPECT_TRUE(info.exists);
 }
@@ -246,7 +251,7 @@ TEST_F(ManagerTests, StreamingAPI_LargeFile_HandlesCorrectly)
 {
   // Create large file
   std::ofstream file("large_file.txt", std::ios::binary);
-  for (int i = 0; i < 1000; ++i)
+  for (int i{0}; i < 1000; ++i)
   {
     file << "Line" << std::setw(4) << i << "\r\n";
   }
@@ -256,11 +261,11 @@ TEST_F(ManagerTests, StreamingAPI_LargeFile_HandlesCorrectly)
   Manager manager;
   manager.start("large_file.txt", "auto", "text", {}, 0, 0, 0);
 
-  size_t totalLines = 0;
-  size_t blockCount = 0;
+  size_t totalLines{0};
+  size_t blockCount{0};
   while (manager.hasMore())
   {
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     blockCount++;
     for (const auto& block : blocks)
     {
@@ -270,7 +275,7 @@ TEST_F(ManagerTests, StreamingAPI_LargeFile_HandlesCorrectly)
 
   const size_t bsize{Manager::DEFAULT_CHUNK_SIZE < fsize ? Manager::DEFAULT_CHUNK_SIZE : fsize};
   // Each line is "LineXXXX\r\n" = 10 bytes plus partial line at end
-  auto expectedLines = bsize / 10 + (0 != bsize % 10 ? 1U : 0U);
+  auto expectedLines{bsize / 10 + (0 != bsize % 10 ? 1U : 0U)};
 
   EXPECT_EQ(totalLines, expectedLines);
   EXPECT_GT(blockCount, 0);
@@ -294,7 +299,7 @@ TEST_F(ManagerTests, HasMore_AfterAllData_ReturnsFalse)
 // Test getFileInfo() static method
 TEST_F(ManagerTests, GetFileInfo_ValidFile_ReturnsInfo)
 {
-  auto info = Manager::getFileInfo(_testFilePath, "file");
+  auto info{Manager::getFileInfo(_testFilePath, "file")};
 
   EXPECT_TRUE(info.exists);
   EXPECT_GT(info.fileSize, 0);
@@ -330,7 +335,7 @@ TEST_F(ManagerTests, GetFileInfo_UnknownType_StillReportsTheOriginalName)
 // Test getFileInfo() with non-existent file
 TEST_F(ManagerTests, GetFileInfo_NonExistentFile_ReturnsError)
 {
-  auto info = Manager::getFileInfo("nonexistent.txt", "file");
+  auto info{Manager::getFileInfo("nonexistent.txt", "file")};
 
   EXPECT_FALSE(info.exists);
   EXPECT_FALSE(info.errorMessage.empty());
@@ -340,7 +345,7 @@ TEST_F(ManagerTests, GetFileInfo_NonExistentFile_ReturnsError)
 TEST_F(ManagerTests, Start_InvalidFormatType_ReturnsError)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "invalid", {}, 0, 0, 0);
+  auto info{manager.start(_testFilePath, "auto", "invalid", {}, 0, 0, 0)};
 
   EXPECT_FALSE(info.exists);
   EXPECT_FALSE(info.errorMessage.empty());
@@ -368,7 +373,7 @@ TEST_F(ManagerTests, Restart_AfterFailedStart_StartsNothing)
 TEST_F(ManagerTests, Start_InvalidInputType_ReturnsError)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "invalid", "text", {}, 0, 0, 0);
+  auto info{manager.start(_testFilePath, "invalid", "text", {}, 0, 0, 0)};
 
   EXPECT_FALSE(info.exists);
   EXPECT_FALSE(info.errorMessage.empty());
@@ -381,16 +386,16 @@ TEST_F(ManagerTests, Start_SequentialCalls_WorksCorrectly)
 
   // First file
   manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
-  auto blocks1 = manager.getNext();
+  auto blocks1{manager.getNext()};
   EXPECT_FALSE(blocks1.empty());
 
   // Second file (should reset)
   manager.start(_testFilePath, "auto", "hex", {}, 0, 0, 0);
-  auto blocks2 = manager.getNext();
+  auto blocks2{manager.getNext()};
   EXPECT_FALSE(blocks2.empty());
 
   // Should be hex format now
-  auto line = blocks2[0]->getLine(0);
+  auto line{blocks2[0]->getLine(0)};
   EXPECT_TRUE(line.text.find("00000000:") != std::string_view::npos);
 }
 
@@ -404,7 +409,7 @@ TEST_F(ManagerTests, Start_EmptyFile_HandlesGracefully)
   // Process empty file, make sure file is closed after
   {
     Manager manager;
-    auto info = manager.start("empty.txt", "auto", "text", {}, 0, 0, 0);
+    auto info{manager.start("empty.txt", "auto", "text", {}, 0, 0, 0)};
 
     EXPECT_TRUE(info.exists);
     EXPECT_EQ(info.fileSize, 0);
@@ -432,7 +437,7 @@ TEST_F(ManagerTests, FormatToFile_HexFormat_ProducesHexOutput)
 TEST_F(ManagerTests, Start_OffsetBeyondFileSize_HandlesGracefully)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 10000, 0, 0);
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 10000, 0, 0)};
 
   // Should still open successfully
   EXPECT_TRUE(info.exists);
@@ -440,7 +445,7 @@ TEST_F(ManagerTests, Start_OffsetBeyondFileSize_HandlesGracefully)
   // But may return no data or empty data
   if (manager.hasMore())
   {
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     // May be empty or have error
   }
 }
@@ -454,7 +459,7 @@ TEST_F(ManagerTests, Restart_ForwardRead_ReadsFromNewPosition)
   manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
 
   // Get first data
-  auto blocks1 = manager.getNext();
+  auto blocks1{manager.getNext()};
   ASSERT_FALSE(blocks1.empty());
 
   // Restart at position 7 (skip "Line 1\n")
@@ -462,10 +467,10 @@ TEST_F(ManagerTests, Restart_ForwardRead_ReadsFromNewPosition)
 
   EXPECT_TRUE(manager.hasMore());
 
-  auto blocks2 = manager.getNext();
+  auto blocks2{manager.getNext()};
   ASSERT_FALSE(blocks2.empty());
 
-  auto line = blocks2[0]->getLine(0);
+  auto line{blocks2[0]->getLine(0)};
   EXPECT_EQ(line.text, "Line 2");
 }
 
@@ -473,7 +478,7 @@ TEST_F(ManagerTests, Restart_ForwardRead_ReadsFromNewPosition)
 TEST_F(ManagerTests, Restart_BackwardRead_ReadsBackward)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
   ASSERT_TRUE(info.exists);
 
   // Get all data to reach end
@@ -487,15 +492,15 @@ TEST_F(ManagerTests, Restart_BackwardRead_ReadsBackward)
 
   EXPECT_TRUE(manager.hasMore());
 
-  auto blocks = manager.getNext();
+  auto blocks{manager.getNext()};
   ASSERT_FALSE(blocks.empty());
 
   // Should have read data ending at position 20
-  auto& block = blocks[0];
+  auto& block{blocks[0]};
   ASSERT_GT(block->lines.size(), 0);
 
   // Verify data ends at or before position 20
-  auto& lastLine = block->lines.back();
+  auto& lastLine{block->lines.back()};
   EXPECT_LE(lastLine.fileOffset + lastLine.fileBytes, 20);
 }
 
@@ -503,25 +508,25 @@ TEST_F(ManagerTests, Restart_BackwardRead_ReadsBackward)
 TEST_F(ManagerTests, Restart_BackwardFromEnd_ReadsLastData)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
   ASSERT_TRUE(info.exists);
 
-  const uint64_t fileSize = info.fileSize;
+  const uint64_t fileSize{info.fileSize};
 
   // Restart reading backward from EOF
   manager.restart(fileSize, 0, 100, fview::ReadDirection::Backward);
 
   EXPECT_TRUE(manager.hasMore());
 
-  auto blocks = manager.getNext();
+  auto blocks{manager.getNext()};
   ASSERT_FALSE(blocks.empty());
 
   // Should have read the last part of the file
-  auto& block = blocks[0];
+  auto& block{blocks[0]};
   ASSERT_GT(block->lines.size(), 0);
 
   // Last line should end at or near EOF
-  auto& lastLine = block->lines.back();
+  auto& lastLine{block->lines.back()};
   EXPECT_LE(lastLine.fileOffset + lastLine.fileBytes, fileSize);
 }
 
@@ -536,11 +541,11 @@ TEST_F(ManagerTests, Restart_ZeroBytes_ReadsMinimumData)
 
   EXPECT_TRUE(manager.hasMore());
 
-  auto blocks = manager.getNext();
+  auto blocks{manager.getNext()};
   ASSERT_FALSE(blocks.empty());
 
   // Should have read at least some data
-  auto& block = blocks[0];
+  auto& block{blocks[0]};
   EXPECT_GT(block->lines.size(), 0);
 }
 
@@ -552,17 +557,17 @@ TEST_F(ManagerTests, Restart_MultipleTimes_WorksCorrectly)
 
   // First restart
   manager.restart(0, 0, 100);
-  auto blocks1 = manager.getNext();
+  auto blocks1{manager.getNext()};
   ASSERT_FALSE(blocks1.empty());
 
   // Second restart at different position
   manager.restart(7, 0, 100);
-  auto blocks2 = manager.getNext();
+  auto blocks2{manager.getNext()};
   ASSERT_FALSE(blocks2.empty());
 
   // Verify different data
-  auto line1 = blocks1[0]->getLine(0);
-  auto line2 = blocks2[0]->getLine(0);
+  auto line1{blocks1[0]->getLine(0)};
+  auto line2{blocks2[0]->getLine(0)};
   EXPECT_NE(line1.text, line2.text);
 }
 
@@ -570,16 +575,16 @@ TEST_F(ManagerTests, Restart_MultipleTimes_WorksCorrectly)
 TEST_F(ManagerTests, Restart_BackwardSymmetry_DataMatches)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
-  const uint64_t fileSize = info.fileSize;
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
+  const uint64_t fileSize{info.fileSize};
 
   // Read forward from middle
   manager.restart(fileSize / 2, 0, 100);
-  auto forwardBlocks = manager.getNext();
+  auto forwardBlocks{manager.getNext()};
 
   // Read backward to middle
   manager.restart(fileSize, 0, 100, fview::ReadDirection::Backward);
-  auto backwardBlocks = manager.getNext();
+  auto backwardBlocks{manager.getNext()};
 
   // Both should have data
   ASSERT_FALSE(forwardBlocks.empty());
@@ -599,7 +604,7 @@ TEST_F(ManagerTests, Restart_BackwardFromZero_ReturnsEmpty)
   // Just verify no crash
   if (manager.hasMore())
   {
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     // Should be empty or minimal data
   }
 }
@@ -608,16 +613,16 @@ TEST_F(ManagerTests, Restart_BackwardFromZero_ReturnsEmpty)
 TEST_F(ManagerTests, Restart_BackwardWithLineLimit_RespectsLimit)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
-  const uint64_t fileSize = info.fileSize;
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
+  const uint64_t fileSize{info.fileSize};
 
   // Restart backward with specific line limit
   manager.restart(fileSize, 0, 2, fview::ReadDirection::Backward);
 
-  size_t totalLines = 0;
+  size_t totalLines{0};
   while (manager.hasMore())
   {
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     for (const auto& block : blocks)
     {
       totalLines += block->lines.size();
@@ -632,8 +637,8 @@ TEST_F(ManagerTests, Restart_BackwardWithLineLimit_RespectsLimit)
 TEST_F(ManagerTests, Restart_BackwardWithByteLimit_RespectsLimit)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
-  const uint64_t fileSize = info.fileSize;
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
+  const uint64_t fileSize{info.fileSize};
 
   // Restart backward with byte limit of 10
   manager.restart(fileSize, 10, 0, fview::ReadDirection::Backward);
@@ -641,7 +646,7 @@ TEST_F(ManagerTests, Restart_BackwardWithByteLimit_RespectsLimit)
   // Should have data (at least some portion of file)
   EXPECT_TRUE(manager.hasMore());
 
-  auto blocks = manager.getNext();
+  auto blocks{manager.getNext()};
   EXPECT_FALSE(blocks.empty());
 }
 
@@ -651,10 +656,10 @@ TEST_F(ManagerTests, Start_ZeroLineLimit_ReadsEntireFile)
   Manager manager;
   manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
 
-  size_t totalLines = 0;
+  size_t totalLines{0};
   while (manager.hasMore())
   {
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     for (const auto& block : blocks)
     {
       totalLines += block->lines.size();
@@ -669,12 +674,12 @@ TEST_F(ManagerTests, Start_ZeroLineLimit_ReadsEntireFile)
 TEST_F(ManagerTests, Start_ZeroByteLimit_ReadsEntireFile)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
 
-  uint64_t bytesRead = 0;
+  uint64_t bytesRead{0};
   while (manager.hasMore())
   {
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     for (const auto& block : blocks)
     {
       for (const auto& line : block->lines)
@@ -692,18 +697,18 @@ TEST_F(ManagerTests, Start_ZeroByteLimit_ReadsEntireFile)
 TEST_F(ManagerTests, Restart_BackwardGrowingFile_UpdatesFileSize)
 {
   // Create initial file
-  const std::string growingFile = "growing_file.txt";
+  const std::string growingFile{"growing_file.txt"};
   {
     std::ofstream file(growingFile);
     file << "Initial content\n";
   }
 
-  uint64_t initialSize = 0;
-  uint64_t updatedSize = 0;
+  uint64_t initialSize{0};
+  uint64_t updatedSize{0};
 
   {
     Manager manager;
-    auto info1 = manager.start(growingFile, "auto", "text", {}, 0, 0, 0);
+    auto info1{manager.start(growingFile, "auto", "text", {}, 0, 0, 0)};
     initialSize = info1.fileSize;
 
     // Consume initial data
@@ -723,8 +728,8 @@ TEST_F(ManagerTests, Restart_BackwardGrowingFile_UpdatesFileSize)
 
     if (manager.hasMore())
     {
-      auto blocks = manager.getNext();
-      auto updatedInfo = manager.info();
+      auto blocks{manager.getNext()};
+      auto updatedInfo{manager.info()};
       updatedSize = updatedInfo.fileSize;
     }
   }  // Manager destructor closes file
@@ -740,14 +745,14 @@ TEST_F(ManagerTests, Restart_BackwardGrowingFile_UpdatesFileSize)
 TEST_F(ManagerTests, Restart_BackwardImmediatelyAfterStart_Works)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
 
   // Immediately restart backward without calling getNext() first
   manager.restart(info.fileSize, 0, 100, fview::ReadDirection::Backward);
 
   EXPECT_TRUE(manager.hasMore());
 
-  auto blocks = manager.getNext();
+  auto blocks{manager.getNext()};
   EXPECT_FALSE(blocks.empty());
 }
 
@@ -755,27 +760,27 @@ TEST_F(ManagerTests, Restart_BackwardImmediatelyAfterStart_Works)
 TEST_F(ManagerTests, Restart_AlternatingForwardBackward_Works)
 {
   Manager manager;
-  auto info = manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0);
-  const uint64_t mid = info.fileSize / 2;
+  auto info{manager.start(_testFilePath, "auto", "text", {}, 0, 0, 0)};
+  const uint64_t mid{info.fileSize / 2};
 
   // Forward from start
   manager.restart(0, 0, 100);
-  auto forward1 = manager.getNext();
+  auto forward1{manager.getNext()};
   EXPECT_FALSE(forward1.empty());
 
   // Backward from middle
   manager.restart(mid, 0, 100, fview::ReadDirection::Backward);
-  auto backward1 = manager.getNext();
+  auto backward1{manager.getNext()};
   EXPECT_FALSE(backward1.empty());
 
   // Forward from middle
   manager.restart(mid, 0, 100);
-  auto forward2 = manager.getNext();
+  auto forward2{manager.getNext()};
   EXPECT_FALSE(forward2.empty());
 
   // Backward from end
   manager.restart(info.fileSize, 0, 100, fview::ReadDirection::Backward);
-  auto backward2 = manager.getNext();
+  auto backward2{manager.getNext()};
   EXPECT_FALSE(backward2.empty());
 }
 
@@ -817,10 +822,10 @@ TEST_F(ManagerTests, Prefetch_EnableChangesFlag)
 TEST_F(ManagerTests, Prefetch_Disabled_Lines0_SingleChunk)
 {
   // Create a file larger than debug chunk size (4KB)
-  const std::string largeFile = "prefetch_test.txt";
+  const std::string largeFile{"prefetch_test.txt"};
   {
     std::ofstream file(largeFile, std::ios::binary);
-    for (int i = 0; i < 1000; ++i)
+    for (int i{0}; i < 1000; ++i)
     {
       file << "Line " << i << " with some content to make it longer\n";
     }
@@ -831,10 +836,10 @@ TEST_F(ManagerTests, Prefetch_Disabled_Lines0_SingleChunk)
     EXPECT_FALSE(manager.isPrefetchEnabled());
 
     // lines=0 with prefetch disabled = single chunk only
-    auto info = manager.start(largeFile, "auto", "text", {}, 0, 0, 0);
+    auto info{manager.start(largeFile, "auto", "text", {}, 0, 0, 0)};
     EXPECT_TRUE(info.exists);
 
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     EXPECT_FALSE(blocks.empty());
 
     // Should stop after first chunk
@@ -848,28 +853,28 @@ TEST_F(ManagerTests, Prefetch_Disabled_Lines0_SingleChunk)
 TEST_F(ManagerTests, Prefetch_Disabled_LinesN_ReadsUntilLimit)
 {
   // Create a file with many short lines to ensure multiple chunks needed
-  const std::string largeFile = "prefetch_test.txt";
+  const std::string largeFile{"prefetch_test.txt"};
   {
     std::ofstream file(largeFile, std::ios::binary);
     // Write many lines - each ~50 bytes, need >4KB to span multiple chunks
-    for (int i = 0; i < 200; ++i)
+    for (int i{0}; i < 200; ++i)
     {
       file << "Line " << i << " - content padding here\n";
     }
   }
 
-  size_t totalLines = 0;
+  size_t totalLines{0};
   {
     Manager manager;
     EXPECT_FALSE(manager.isPrefetchEnabled());
 
     // Request 150 lines - should read multiple chunks if needed
-    auto info = manager.start(largeFile, "auto", "text", {}, 0, 0, 150);
+    auto info{manager.start(largeFile, "auto", "text", {}, 0, 0, 150)};
     EXPECT_TRUE(info.exists);
 
     while (manager.hasMore())
     {
-      auto blocks = manager.getNext();
+      auto blocks{manager.getNext()};
       for (const auto& block : blocks)
       {
         totalLines += block->lines.size();
@@ -976,23 +981,23 @@ TEST_F(ManagerTests, Forward_LineQuota_DeliversRequestedDistinctLines)
 // Test: prefetch=true, lines=0 -> Stream until EOF
 TEST_F(ManagerTests, Prefetch_Enabled_Lines0_StreamsUntilEOF)
 {
-  const std::string largeFile = "prefetch_test.txt";
+  const std::string largeFile{"prefetch_test.txt"};
   auto [flines, fbytes]{makeLargeFile(largeFile)};
   EXPECT_LT(0, flines);
   EXPECT_LT(0, fbytes);
 
-  size_t totalLines = 0;
+  size_t totalLines{0};
   {
     Manager manager;
     manager.enablePrefetch(true);
 
     // lines=0 with prefetch enabled = stream until EOF
-    auto info = manager.start(largeFile, "auto", "text", {}, 0, 0, 0);
+    auto info{manager.start(largeFile, "auto", "text", {}, 0, 0, 0)};
     EXPECT_TRUE(info.exists);
     EXPECT_GT(info.fileSize, Manager::DEFAULT_CHUNK_SIZE);  // Ensure file spans multiple chunks
 
     // getNext() drains all chunks via the internal while loop — one call returns everything
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     for (const auto& block : blocks)
     {
       totalLines += block->lines.size();
@@ -1011,24 +1016,24 @@ TEST_F(ManagerTests, Prefetch_Enabled_Lines0_StreamsUntilEOF)
 // Test: prefetch=true, lines=N -> Stream until N lines limit
 TEST_F(ManagerTests, Prefetch_Enabled_LinesN_StopsAtLimit)
 {
-  const std::string largeFile = "prefetch_test.txt";
+  const std::string largeFile{"prefetch_test.txt"};
   auto [flines, fbytes]{makeLargeFile(largeFile)};
   EXPECT_LT(0, flines);
   EXPECT_LT(0, fbytes);
 
-  size_t totalLines = 0;
-  int chunkCount = 0;
+  size_t totalLines{0};
+  int chunkCount{0};
   {
     Manager manager;
     manager.enablePrefetch(true);
 
     // Request 50 lines - should stop at limit even with prefetch enabled
-    auto info = manager.start(largeFile, "auto", "text", {}, 0, 0, 50);
+    auto info{manager.start(largeFile, "auto", "text", {}, 0, 0, 50)};
     EXPECT_TRUE(info.exists);
 
     while (manager.hasMore())
     {
-      auto blocks = manager.getNext();
+      auto blocks{manager.getNext()};
       ++chunkCount;
       for (const auto& block : blocks)
       {
@@ -1067,7 +1072,7 @@ TEST_F(ManagerTests, Prefetch_Enabled_LinesN_StopsAtLimit)
 // Test: backward read with lines=0 -> Single chunk only
 TEST_F(ManagerTests, BackwardRead_Lines0_SingleChunk)
 {
-  const std::string largeFile = "prefetch_test.txt";
+  const std::string largeFile{"prefetch_test.txt"};
   auto [flines, fbytes]{makeLargeFile(largeFile)};
   EXPECT_LT(0, flines);
   EXPECT_LT(0, fbytes);
@@ -1076,12 +1081,12 @@ TEST_F(ManagerTests, BackwardRead_Lines0_SingleChunk)
     Manager manager;
     EXPECT_FALSE(manager.isPrefetchEnabled());
 
-    auto info = manager.start(largeFile, "auto", "text", {}, 0, 0, 0);
+    auto info{manager.start(largeFile, "auto", "text", {}, 0, 0, 0)};
 
     // Restart with backward read, lines=0
     manager.restart(info.fileSize, 0, 0, fview::ReadDirection::Backward);
 
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     EXPECT_FALSE(blocks.empty());
 
     // lines=0: quota is trivially met - single chunk only.
@@ -1095,7 +1100,7 @@ TEST_F(ManagerTests, BackwardRead_Lines0_SingleChunk)
 // continues reading further back until the quota is met.
 TEST_F(ManagerTests, BackwardRead_LinesExceedingSingleChunk_ContinuesUntilQuotaMet)
 {
-  const std::string largeFile = "prefetch_test.txt";
+  const std::string largeFile{"prefetch_test.txt"};
   auto [flines, fbytes]{makeLargeFile(largeFile)};
   EXPECT_LT(0, flines);
   EXPECT_LT(0, fbytes);
@@ -1103,7 +1108,7 @@ TEST_F(ManagerTests, BackwardRead_LinesExceedingSingleChunk_ContinuesUntilQuotaM
   {
     Manager manager;
 
-    auto info = manager.start(largeFile, "auto", "text", {}, 0, 0, 0);
+    auto info{manager.start(largeFile, "auto", "text", {}, 0, 0, 0)};
 
     // Request far more lines than a single backward chunk can contain
     // (the file spans 3 chunks, so half its lines is well beyond one chunk).
@@ -1128,7 +1133,7 @@ TEST_F(ManagerTests, BackwardRead_LinesExceedingSingleChunk_ContinuesUntilQuotaM
 // all the way back to the start of the file, then stops.
 TEST_F(ManagerTests, BackwardRead_RequestExceedsFileLineCount_ReachesStartOfFileAndStops)
 {
-  const std::string largeFile = "prefetch_test.txt";
+  const std::string largeFile{"prefetch_test.txt"};
   auto [flines, fbytes]{makeLargeFile(largeFile)};
   EXPECT_LT(0, flines);
   EXPECT_LT(0, fbytes);
@@ -1136,10 +1141,10 @@ TEST_F(ManagerTests, BackwardRead_RequestExceedsFileLineCount_ReachesStartOfFile
   {
     Manager manager;
 
-    auto info = manager.start(largeFile, "auto", "text", {}, 0, 0, 0);
+    auto info{manager.start(largeFile, "auto", "text", {}, 0, 0, 0)};
 
     // Request far more lines than the file actually has.
-    manager.restart(info.fileSize, 0, flines * 2, fview::ReadDirection::Backward);
+    manager.restart(info.fileSize, 0, static_cast<size_t>(flines) * 2, fview::ReadDirection::Backward);
 
     uint64_t minOffsetSeen{info.fileSize};
     size_t totalLines{0};
@@ -1174,7 +1179,7 @@ TEST_F(ManagerTests, BackwardRead_RequestExceedsFileLineCount_ReachesStartOfFile
 // overlap are fine).
 TEST_F(ManagerTests, BackwardRead_MultiChunkContinuation_CoversEntireFileWithNoGaps)
 {
-  const std::string largeFile = "prefetch_test.txt";
+  const std::string largeFile{"prefetch_test.txt"};
   auto [flines, fbytes]{makeLargeFile(largeFile)};
   EXPECT_LT(0, flines);
   EXPECT_LT(0, fbytes);
@@ -1182,10 +1187,10 @@ TEST_F(ManagerTests, BackwardRead_MultiChunkContinuation_CoversEntireFileWithNoG
   {
     Manager manager;
 
-    auto info = manager.start(largeFile, "auto", "text", {}, 0, 0, 0);
+    auto info{manager.start(largeFile, "auto", "text", {}, 0, 0, 0)};
 
     // Request more lines than the file has, forcing continuation all the way back.
-    manager.restart(info.fileSize, 0, flines * 2, fview::ReadDirection::Backward);
+    manager.restart(info.fileSize, 0, static_cast<size_t>(flines) * 2, fview::ReadDirection::Backward);
 
     std::vector<std::pair<uint64_t, uint64_t>> ranges; // [fileOffset, fileOffset+fileBytes)
     for (const auto& block : manager.getNext())
@@ -1219,7 +1224,7 @@ TEST_F(ManagerTests, BackwardRead_MultiChunkContinuation_CoversEntireFileWithNoG
 // Test: backward read with prefetch=true -> Still single chunk (no continuation)
 TEST_F(ManagerTests, BackwardRead_PrefetchEnabled_StillSingleChunk)
 {
-  const std::string largeFile = "prefetch_test.txt";
+  const std::string largeFile{"prefetch_test.txt"};
   auto [flines, fbytes]{makeLargeFile(largeFile)};
   EXPECT_LT(0, flines);
   EXPECT_LT(0, fbytes);
@@ -1228,12 +1233,12 @@ TEST_F(ManagerTests, BackwardRead_PrefetchEnabled_StillSingleChunk)
     Manager manager;
     manager.enablePrefetch(true);  // Enable prefetch
 
-    auto info = manager.start(largeFile, "auto", "text", {}, 0, 0, 0);
+    auto info{manager.start(largeFile, "auto", "text", {}, 0, 0, 0)};
 
     // Restart with backward read, prefetch enabled
     manager.restart(info.fileSize, 0, 0, fview::ReadDirection::Backward);
 
-    auto blocks = manager.getNext();
+    auto blocks{manager.getNext()};
     EXPECT_FALSE(blocks.empty());
 
     // lines=0, bytes=0: quota is trivially met, so prefetch has no effect on backward
@@ -1271,25 +1276,25 @@ TEST_F(ManagerTests, Prefetch_StatePersistsAcrossRestart)
 TEST_F(ManagerTests, GetNext_IncompleteLineAtChunkBoundary_RestartsFromLineOffset)
 {
   // Create a file with a line that spans read chunk boundary
-  const std::string testFile = "incomplete_line_test.txt";
+  const std::string testFile{"incomplete_line_test.txt"};
 
   // Create a line that:  // - Starts near the end of first DEFAULT_CHUNK_SIZE (4MB) read chunk
   // - Extends into the second chunk
   // - Is small enough to fit in one 1MB formatter block when re-read
-  const uint64_t paddingSize =
-      Manager::DEFAULT_CHUNK_SIZE - 100; // Leave 100 bytes free in first chunk
-  const uint64_t longLineLength =
-      2 * (Manager::DEFAULT_CHUNK_SIZE - paddingSize); // Span into second chunk
+  const uint64_t paddingSize{
+      Manager::DEFAULT_CHUNK_SIZE - 100};  // Leave 100 bytes free in first chunk
+  const uint64_t longLineLength{
+      2 * (Manager::DEFAULT_CHUNK_SIZE - paddingSize)};  // Span into second chunk
 
   {
     std::ofstream file(testFile, std::ios::binary);
     // Write padding lines to fill most of first chunk
-    uint64_t bytesWritten = 0;
-    int lineNum = 0;
+    uint64_t bytesWritten{0};
+    int lineNum{0};
     while (bytesWritten < paddingSize)
     {
-      const std::string line =
-          "Line " + std::to_string(lineNum++) + " with padding content here\n";
+      const std::string line{
+          "Line " + std::to_string(lineNum++) + " with padding content here\n"};
       file << line;
       bytesWritten += line.size();
     }
@@ -1303,25 +1308,25 @@ TEST_F(ManagerTests, GetNext_IncompleteLineAtChunkBoundary_RestartsFromLineOffse
   {
     Manager manager;
     manager.enablePrefetch(true);  // Enable to read multiple chunks
-    auto info = manager.start(testFile, "auto", "text", {}, 0, 0, 0);
+    auto info{manager.start(testFile, "auto", "text", {}, 0, 0, 0)};
     EXPECT_TRUE(info.exists);
 
     // getNext() drains all chunks via the internal while loop — one call returns everything
     ASSERT_TRUE(manager.hasMore());
-    auto allBlocks = manager.getNext();
+    auto allBlocks{manager.getNext()};
     ASSERT_FALSE(allBlocks.empty()) << "Should have formatted blocks";
 
     // All chunks are consumed in a single getNext() call
     EXPECT_FALSE(manager.hasMore()) << "All data should be consumed";
 
     // Find the incomplete line produced at the chunk boundary
-    uint64_t incompleteLongLineOffset = 0;
-    bool foundIncomplete = false;
-    size_t incompleteBlockIdx = 0;
+    uint64_t incompleteLongLineOffset{0};
+    bool foundIncomplete{false};
+    size_t incompleteBlockIdx{0};
 
-    for (size_t bi = 0; bi < allBlocks.size(); ++bi)
+    for (size_t bi{0}; bi < allBlocks.size(); ++bi)
     {
-      const auto& block = allBlocks[bi];
+      const auto& block{allBlocks[bi]};
       if (!block->lines.empty() && block->lines.back().isIncomplete)
       {
         foundIncomplete = true;
@@ -1334,10 +1339,10 @@ TEST_F(ManagerTests, GetNext_IncompleteLineAtChunkBoundary_RestartsFromLineOffse
 
     // After the incomplete block, the restart must produce a block starting at the
     // same file offset whose first line is the complete version of the long line
-    bool foundRestartBlock = false;
-    for (size_t bi = incompleteBlockIdx + 1; bi < allBlocks.size(); ++bi)
+    bool foundRestartBlock{false};
+    for (size_t bi{incompleteBlockIdx + 1}; bi < allBlocks.size(); ++bi)
     {
-      const auto& block = allBlocks[bi];
+      const auto& block{allBlocks[bi]};
       if (!block->lines.empty() && block->lines.front().fileOffset == incompleteLongLineOffset)
       {
         foundRestartBlock = true;
@@ -1373,14 +1378,14 @@ namespace
 std::pair<std::string, size_t> makeMultiChunkFile()
 {
   const std::string path{"test_multiChunk.txt"};
-  std::ofstream f{path, std::ios::binary};
+  std::ofstream file{path, std::ios::binary};
 
   // Write lines until we exceed 2× the chunk size.
   // Each line is fixed-width so we can predict the count.
   size_t lines{0};
-  while (static_cast<uint64_t>(f.tellp()) <= 2 * Manager::DEFAULT_CHUNK_SIZE)
+  while (static_cast<uint64_t>(file.tellp()) <= 2 * Manager::DEFAULT_CHUNK_SIZE)
   {
-    f << "MultiChunkLine " << ++lines << "\n";
+    file << "MultiChunkLine " << ++lines << "\n";
   }
   return {path, lines};
 }
@@ -1482,9 +1487,9 @@ TEST_F(ManagerTests, GetNext_FileWithNoNewlines_MakesForwardProgress)
   uint64_t maxCoveredOffset{0};
   for (const auto& block : blocks)
   {
-    for (size_t l{0}; l < block->lines.size(); ++l)
+    for (size_t lineIndex{0}; lineIndex < block->lines.size(); ++lineIndex)
     {
-      const auto& information{block->getLine(l).information};
+      const auto& information{block->getLine(lineIndex).information};
       offsets.push_back(information.fileOffset);
       maxCoveredOffset = std::max(maxCoveredOffset, information.nextOffset());
     }
@@ -1553,7 +1558,7 @@ TEST_F(ManagerTests, BackThenForward_Basic_HasLinesBeforeAndAfterOffset)
       {
         hasLineBefore = true;
       }
-      if (line.fileOffset >= MID_OFFSET)
+      if (MID_OFFSET <= line.fileOffset)
       {
         hasLineAtOrAfter = true;
       }
@@ -1668,7 +1673,7 @@ TEST_F(ManagerTests, BackThenForward_ForwardLines_MatchDirectForwardRead)
   // "Line 1\n" = 7 bytes, so offset 7 is the exact start of "Line 2".
   constexpr uint64_t MID_OFFSET{7};
 
-  auto collectForwardLines = [&](ReadDirection dir) -> std::vector<std::string>
+  auto collectForwardLines{[&](ReadDirection dir) -> std::vector<std::string>
   {
     Manager manager;
     manager.start(_testFilePath, "auto", "text", {}, 0, 0, 100);
@@ -1681,15 +1686,15 @@ TEST_F(ManagerTests, BackThenForward_ForwardLines_MatchDirectForwardRead)
     {
       for (size_t i{0}; i < block->lines.size(); ++i)
       {
-        const auto& ld{block->lines[i]};
-        if (ld.fileOffset >= MID_OFFSET)
+        const auto& descriptor{block->lines[i]};
+        if (MID_OFFSET <= descriptor.fileOffset)
         {
           lines.emplace_back(block->getLine(i).text);
         }
       }
     }
     return lines;
-  };
+  }};
 
   auto btfLines{collectForwardLines(ReadDirection::BackThenForward)};
   auto fwdLines{collectForwardLines(ReadDirection::Forward)};
@@ -1723,16 +1728,16 @@ TEST_F(ManagerTests, CreateFormatter_KnownNames_AdvertiseTheirPersistentOptions)
 {
   struct Expectation
   {
-    std::string name;
-    std::set<std::string> keys;
+    std::string name{};
+    std::set<std::string> keys{};
   };
 
   // Persistent keys only: '*'-prefixed runtime keys are injected by the GUI and
   // stripped before display, so they are deliberately not asserted here.
   const std::vector<Expectation> expectations{
-    {"text", {"wrap:bool", "width:int", "tab-width:int", "encoding:str"}},
-    {"hex", {"bytes-per-line:int", "uppercase:bool", "group-by:int"}},
-    {"strings", {"min-length:int"}},
+    {.name = "text", .keys = {"wrap:bool", "width:int", "tab-width:int", "encoding:str"}},
+    {.name = "hex", .keys = {"bytes-per-line:int", "uppercase:bool", "group-by:int"}},
+    {.name = "strings", .keys = {"min-length:int"}},
   };
 
   for (const auto& expected : expectations)

@@ -101,7 +101,7 @@ public:
                                        fview::BelowText belowText = fview::BelowText::Invalid)
   {
     float lineHeight{style.getLineHeight()};
-    lineHeight = 0 < lineHeight ? lineHeight : 10.0f;
+    lineHeight = 0 < lineHeight ? lineHeight : 10.0F;
     return _model.hitTest(mouseX, mouseY - titleBandHeight(lineHeight), lineHeight,
                           style.getCharWidth(), belowText);
   }
@@ -176,14 +176,14 @@ private:
   /// @brief Shared per-render geometry, computed once and passed to rendering sub-passes
   struct ViewportGeometry
   {
-    float lineHeight{0.0f};
-    float charWidth{0.0f};
-    float yMax{0.0f};
-    float textClipLeft{0.0f};   ///< x where text clip region starts (right of gutter separator)
-    float textLeft{0.0f};       ///< x where text starts (gutter + margin - horizontal scroll)
+    float lineHeight{0.0F};
+    float charWidth{0.0F};
+    float yMax{0.0F};
+    float textClipLeft{0.0F};   ///< x where text clip region starts (right of gutter separator)
+    float textLeft{0.0F};       ///< x where text starts (gutter + margin - horizontal scroll)
     D2D1_RECT_F textClipRect{}; ///< full-height clip rect applied around content text
-    float viewportWidth{0.0f};
-    float topMargin{0.0f};
+    float viewportWidth{0.0F};
+    float topMargin{0.0F};
   };
 
   /// @brief Render all visible lines: gutter offsets and line text (Pass 1)
@@ -219,12 +219,12 @@ private:
   LineCache& _lineCache;
 
   // Portable scroll state machine (common/ScrollModel.h)
-  fview::ScrollModelT<wchar_t> _model;
+  fview::ScrollModelT<wchar_t> _model;  // from the constructor's cache
 
   // Viewport metrics (layout state only)
-  float _viewportWidth{0.0f};    ///< DIPs
-  float _viewportHeight{0.0f};   ///< DIPs
+  float _viewportWidth{0.0F};    ///< DIPs
+  float _viewportHeight{0.0F};   ///< DIPs
 
   // Scroll range mask
-  static constexpr unsigned SCROLL_RANGE_MASK = 0x7FFFFFFF;
+  static constexpr unsigned SCROLL_RANGE_MASK{0x7FFFFFFF};
 };

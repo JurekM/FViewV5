@@ -1,4 +1,4 @@
-﻿#include <gtest/gtest.h>
+#include <gtest/gtest.h>
 #include <algorithm>
 #include <atomic>
 #include <filesystem>
@@ -25,10 +25,10 @@ namespace
 /// Count non-empty lines in a file by reading it line-by-line.
 size_t countLinesInFile(const std::string& path)
 {
-  std::ifstream f{path};
+  std::ifstream file{path};
   size_t count{0};
   std::string line;
-  while (std::getline(f, line))
+  while (std::getline(file, line))
   {
     ++count;
   }
@@ -36,12 +36,12 @@ size_t countLinesInFile(const std::string& path)
 }
 
 /// Read all lines from a file into a vector.
-static std::vector<std::string> readLines(const std::string& path)
+std::vector<std::string> readLines(const std::string& path)
 {
-  std::ifstream f{path};
+  std::ifstream file{path};
   std::vector<std::string> lines;
   std::string line;
-  while (std::getline(f, line))
+  while (std::getline(file, line))
   {
     lines.push_back(line);
   }
@@ -53,6 +53,9 @@ static std::vector<std::string> readLines(const std::string& path)
 // Fixture
 // ---------------------------------------------------------------------------
 
+namespace
+{
+
 class ExportJobTests : public ::testing::Test
 {
 protected:
@@ -61,21 +64,21 @@ protected:
     // Small file â€” fits in a single debug chunk (< 4 KB)
     _smallFile = "exportjob_small.txt";
     {
-      std::ofstream f{_smallFile, std::ios::binary};
-      for (int i = 1; i <= 10; ++i)
+      std::ofstream file{_smallFile, std::ios::binary};
+      for (int i{1}; i <= 10; ++i)
       {
-        f << "SmallLine " << i << "\n";
+        file << "SmallLine " << i << "\n";
       }
     }
 
     // Multi-chunk file â€” written until > 2 Ã— DEFAULT_CHUNK_SIZE
     _multiFile = "exportjob_multi.txt";
     {
-      std::ofstream f{_multiFile, std::ios::binary};
+      std::ofstream file{_multiFile, std::ios::binary};
       _multiFileLines = 0;
-      while (static_cast<uint64_t>(f.tellp()) <= 2 * fview::Manager::DEFAULT_CHUNK_SIZE)
+      while (static_cast<uint64_t>(file.tellp()) <= 2 * fview::Manager::DEFAULT_CHUNK_SIZE)
       {
-        f << "MultiLine " << ++_multiFileLines << "\n";
+        file << "MultiLine " << ++_multiFileLines << "\n";
       }
     }
 
@@ -84,10 +87,10 @@ protected:
 
   void TearDown() override
   {
-    for (const auto& p : {_smallFile, _multiFile, _outputFile})
+    for (const auto& path : {_smallFile, _multiFile, _outputFile})
     {
       std::error_code ec;
-      std::filesystem::remove(p, ec);
+      std::filesystem::remove(path, ec);
     }
   }
 
@@ -120,11 +123,13 @@ protected:
     return countLinesInFile(_outputFile);
   }
 
-  std::string _smallFile;
-  std::string _multiFile;
-  std::string _outputFile;
+  std::string _smallFile{};
+  std::string _multiFile{};
+  std::string _outputFile{};
   size_t      _multiFileLines{0};
 };
+
+}  // namespace
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -335,7 +340,7 @@ namespace
 struct DoneRecorder : WorkerNotifier
 {
   std::atomic<int> done{-1};
-  void notify(NotifyEvent event, uint64_t first, uint64_t, void*) override
+  void notify(NotifyEvent event, uint64_t first, uint64_t /*second*/, void* /*payload*/) override
   {
     if (event == NotifyEvent::ExportDone)
     {
@@ -344,7 +349,7 @@ struct DoneRecorder : WorkerNotifier
   }
 };
 
-Manager makeFaultingManager(std::vector<uint64_t> faults)
+Manager makeFaultingManager(const std::vector<uint64_t>& faults)
 {
   return Manager{[faults](const std::string&) -> std::unique_ptr<ChunkReader>
                  {
@@ -352,13 +357,12 @@ Manager makeFaultingManager(std::vector<uint64_t> faults)
                      std::make_unique<DiskChunkReader>(), faults);
                  }};
 }
-}  // namespace
 
 class ExportReadErrorTests : public ExportJobTests
 {
 protected:
   /// Export the multi-chunk file through a reader failing at @p faults; waits for the end.
-  std::vector<std::string> exportWithFaults(std::vector<uint64_t> faults, ReadErrorTally& errors,
+  std::vector<std::string> exportWithFaults(const std::vector<uint64_t>& faults, ReadErrorTally& errors,
                                             int& done)
   {
     DoneRecorder recorder{};
@@ -386,6 +390,8 @@ protected:
   }
 };
 
+}  // namespace
+
 TEST_F(ExportReadErrorTests, MidFileError_OneErrorLine_ExportCarriesOnAndCompletes)
 {
   ReadErrorTally errors{};
@@ -394,7 +400,7 @@ TEST_F(ExportReadErrorTests, MidFileError_OneErrorLine_ExportCarriesOnAndComplet
                                     errors, done)};
 
   EXPECT_EQ(1, done) << "completed with errors, not failed";
-  EXPECT_EQ(1u, countErrorLines(lines));
+  EXPECT_EQ(1U, countErrorLines(lines));
   ASSERT_FALSE(lines.empty());
   // The file is barely two chunks, so what follows the failed read may be only the tail of
   // the last line -- a read after an error starts wherever the failed range ended.
@@ -402,7 +408,7 @@ TEST_F(ExportReadErrorTests, MidFileError_OneErrorLine_ExportCarriesOnAndComplet
   EXPECT_FALSE(lines.back().empty());
   EXPECT_TRUE(lastLine.ends_with(lines.back()))
     << "the export must reach the end of the file; last line was '" << lines.back() << "'";
-  EXPECT_EQ(1u, errors.count);
+  EXPECT_EQ(1U, errors.count);
   EXPECT_EQ(Manager::DEFAULT_CHUNK_SIZE, errors.bytes);
 }
 
@@ -414,8 +420,8 @@ TEST_F(ExportReadErrorTests, TwoErrors_TwoErrorLines_TallyFirstIsTheLowest)
   const auto lines{exportWithFaults({3 * chunk / 2, chunk / 2}, errors, done)};
 
   EXPECT_EQ(1, done);
-  EXPECT_EQ(2u, countErrorLines(lines));
-  EXPECT_EQ(2u, errors.count);
+  EXPECT_EQ(2U, countErrorLines(lines));
+  EXPECT_EQ(2U, errors.count);
   EXPECT_LE(errors.first.start, chunk / 2);
   EXPECT_LT(chunk / 2, errors.first.next);
 }
@@ -426,7 +432,7 @@ TEST_F(ExportReadErrorTests, NoError_EmptyTally)
   int done{-1};
   const auto lines{exportWithFaults({}, errors, done)};
   EXPECT_EQ(1, done);
-  EXPECT_EQ(0u, countErrorLines(lines));
+  EXPECT_EQ(0U, countErrorLines(lines));
   EXPECT_FALSE(errors.any());
   EXPECT_EQ(_multiFileLines, lines.size());
 }

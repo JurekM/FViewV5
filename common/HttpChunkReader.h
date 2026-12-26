@@ -57,7 +57,7 @@ public:
 
 private:
   // Stateful members
-  std::string _url;
+  std::string _url{};
   uint64_t _fileSize{0};
   uint64_t _currentOffset{0};
   bool _isOpen{false};

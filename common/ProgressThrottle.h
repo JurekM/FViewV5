@@ -33,8 +33,8 @@ public:
   }
 
 private:
-  int _intervalMs;
-  std::chrono::steady_clock::time_point _last;
+  int _intervalMs{0};
+  std::chrono::steady_clock::time_point _last{};
 };
 
 }  // namespace fview

@@ -32,21 +32,21 @@ TEST(SizeParseTests, Units_InAnyCase_OneLetterOrTwo)
 {
   for (const char* text : {"1G", "1g", "1GB", "1Gb", "1gB", "1gb"})
   {
-    EXPECT_EQ(1ULL << 30, bytes(text)) << text;
+    EXPECT_EQ(1ULL << 30U, bytes(text)) << text;
   }
-  EXPECT_EQ(4ULL << 10, bytes("4K"));
-  EXPECT_EQ(500ULL << 10, bytes("500kb"));
-  EXPECT_EQ(3ULL << 20, bytes("3M"));
-  EXPECT_EQ(2ULL << 40, bytes("2TB"));
+  EXPECT_EQ(4ULL << 10U, bytes("4K"));
+  EXPECT_EQ(500ULL << 10U, bytes("500kb"));
+  EXPECT_EQ(3ULL << 20U, bytes("3M"));
+  EXPECT_EQ(2ULL << 40U, bytes("2TB"));
   EXPECT_EQ(100U, bytes("100B"));
-  EXPECT_EQ(12ULL << 30, bytes("12 GB")) << "the space the status bar writes";
+  EXPECT_EQ(12ULL << 30U, bytes("12 GB")) << "the space the status bar writes";
 }
 
 // Fractions, as the status bar shows sizes, rounded down to a whole byte.
 TEST(SizeParseTests, Fractions_RoundDown)
 {
-  EXPECT_EQ((1ULL << 20) + (1ULL << 19), bytes("1.5MB"));
-  EXPECT_EQ(static_cast<uint64_t>(9.2 * (1ULL << 30)), bytes("9.2G"));
+  EXPECT_EQ((1ULL << 20U) + (1ULL << 19U), bytes("1.5MB"));
+  EXPECT_EQ(static_cast<uint64_t>(9.2 * (1ULL << 30U)), bytes("9.2G"));
   EXPECT_EQ(1U, bytes("1.9")) << "a fraction of a byte is no byte";
   EXPECT_TRUE(refused("9.")) << "a point needs digits after it";
 }

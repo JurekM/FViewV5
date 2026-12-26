@@ -37,8 +37,18 @@ constexpr std::string_view BUILD_SUFFIX{DEBUG_SUFFIX};
 #endif
 constexpr std::string_view LOG_EXTENSION{".log"};
 
-std::filesystem::path g_sessionLogPath{};
-spdlog::level::level_enum g_sessionStartLevel{spdlog::level::info};
+/// What openSessionLog() decided, for the functions that report it later.
+struct SessionState
+{
+  std::filesystem::path logPath{};
+  spdlog::level::level_enum startLevel{spdlog::level::info};
+};
+
+SessionState& session()
+{
+  static SessionState state{};
+  return state;
+}
 
 int processId()
 {
@@ -55,7 +65,7 @@ std::string utcStamp()
   const std::time_t now{std::time(nullptr)};
   std::tm utc{};
 #ifdef _WIN32
-  gmtime_s(&utc, &now);
+  static_cast<void>(gmtime_s(&utc, &now));  // on failure utc stays zero, and the name still sorts
 #else
   gmtime_r(&now, &utc);
 #endif
@@ -142,36 +152,36 @@ spdlog::level::level_enum startupLogLevel(spdlog::level::level_enum requested)
 
 void applySessionLogLevel()
 {
-  if (spdlog::get_level() != g_sessionStartLevel)
+  if (spdlog::get_level() != session().startLevel)
   {
     SPDLOG_INFO("Startup written; logging continues at {}",
-                spdlog::level::to_string_view(g_sessionStartLevel));
+                spdlog::level::to_string_view(session().startLevel));
   }
-  spdlog::set_level(g_sessionStartLevel);
+  spdlog::set_level(session().startLevel);
 }
 
 std::filesystem::path openSessionLog(spdlog::level::level_enum level, std::string_view program,
                                      const std::filesystem::path& appendTo)
 {
-  g_sessionStartLevel = level;
-  g_sessionLogPath.clear();
+  session().startLevel = level;
+  session().logPath.clear();
   if (level != spdlog::level::off)
   {
-    g_sessionLogPath = appendTo.empty() ? chooseLogPath(program) : appendTo;
+    session().logPath = appendTo.empty() ? chooseLogPath(program) : appendTo;
   }
 
   std::shared_ptr<spdlog::logger> logger{};
-  if (!g_sessionLogPath.empty())
+  if (!session().logPath.empty())
   {
     try
     {
       // A session file is new; a --log file is the user's and only ever appended to.
-      logger = spdlog::basic_logger_mt(std::string{program}, g_sessionLogPath.string(),
+      logger = spdlog::basic_logger_mt(std::string{program}, session().logPath.string(),
                                        /*truncate=*/appendTo.empty());
     }
     catch (const spdlog::spdlog_ex&)
     {
-      g_sessionLogPath.clear();
+      session().logPath.clear();
     }
   }
   if (!logger)
@@ -191,7 +201,7 @@ std::filesystem::path openSessionLog(spdlog::level::level_enum level, std::strin
   SPDLOG_INFO("===== {} {} (pid {}) =====", program, buildDescription(), processId());
   // The version alone does not say which binary wrote a log; the commit and time do.
   SPDLOG_INFO("Build: {} {}{}", buildCommit(), buildTimestamp(), isOfficialBuild() ? ", official" : "");
-  return g_sessionLogPath;
+  return session().logPath;
 }
 
 void logSessionDetails()
@@ -204,13 +214,13 @@ void logSessionDetails()
   constexpr size_t CHUNK_KB{Manager::DEFAULT_CHUNK_SIZE / 1024};
   SPDLOG_INFO("Build: {}, {} {} chunks", BUILD, CHUNK_KB < 1024 ? CHUNK_KB : CHUNK_KB / 1024,
               CHUNK_KB < 1024 ? "KB" : "MB");
-  SPDLOG_INFO("Logging: {} to {}", spdlog::level::to_string_view(g_sessionStartLevel),
-              g_sessionLogPath.empty() ? std::string{"nowhere"} : g_sessionLogPath.string());
+  SPDLOG_INFO("Logging: {} to {}", spdlog::level::to_string_view(session().startLevel),
+              session().logPath.empty() ? std::string{"nowhere"} : session().logPath.string());
 }
 
 spdlog::level::level_enum sessionStartLevel()
 {
-  return g_sessionStartLevel;
+  return session().startLevel;
 }
 
 bool isDetailedLogging()
@@ -218,9 +228,9 @@ bool isDetailedLogging()
   return spdlog::get_level() <= spdlog::level::debug;
 }
 
-void setDetailedLogging(bool on)
+void setDetailedLogging(bool enabled)
 {
-  if (on)
+  if (enabled)
   {
     spdlog::set_level(spdlog::level::debug);
     SPDLOG_INFO("Detailed logging on");
@@ -228,14 +238,14 @@ void setDetailedLogging(bool on)
   else
   {
     SPDLOG_INFO("Detailed logging off");
-    spdlog::set_level(spdlog::level::debug < g_sessionStartLevel ? g_sessionStartLevel
+    spdlog::set_level(spdlog::level::debug < session().startLevel ? session().startLevel
                                                                   : spdlog::level::info);
   }
 }
 
 const std::filesystem::path& sessionLogPath()
 {
-  return g_sessionLogPath;
+  return session().logPath;
 }
 
 }  // namespace fview

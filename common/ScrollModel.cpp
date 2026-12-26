@@ -313,8 +313,9 @@ MoreDataRequest ScrollModelT<CharT>::verticalScroll(VScrollAction action, int co
   }
   break;
 
-    // For thumb operations the platform layer must query its scrollbar for details.
-  case VScrollAction::ThumbPosition:
+    // For thumb operations the platform layer must query its scrollbar for details. Named
+    // rather than left to default, which is for actions added later.
+  case VScrollAction::ThumbPosition:  // NOLINT(bugprone-branch-clone)
   case VScrollAction::ThumbTrack:
     break;
 
@@ -541,7 +542,7 @@ SelectionPoint ScrollModelT<CharT>::hitTest(float mouseX, float mouseY,
                            horizontalPixelOffset};
       const float relX{mouseX - textLeft};
       size_t charIndex{0};
-      if (relX > 0.0F)
+      if (0.0F < relX)
       {
         charIndex = static_cast<size_t>(relX / charWidth);
       }
@@ -555,7 +556,7 @@ SelectionPoint ScrollModelT<CharT>::hitTest(float mouseX, float mouseY,
   // Mouse below all rendered lines
   if (belowText == BelowText::LastLineEnd && prevOffset != MAX_FILE_OFFSET)
   {
-    return {prevOffset, prevLength};
+    return {.lineOffset = prevOffset, .charIndex = prevLength};
   }
   return INVALID;
 }

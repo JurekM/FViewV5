@@ -29,10 +29,10 @@ struct WalkRecord
     all.insert(all.end(), errorRanges.begin(), errorRanges.end());
     std::sort(all.begin(), all.end());
     uint64_t coveredUpTo{start};
-    for (const auto& [from, to] : all)
+    for (const auto& [from, until] : all)
     {
       EXPECT_EQ(coveredUpTo, from);
-      coveredUpTo = to;
+      coveredUpTo = until;
     }
     return coveredUpTo;
   }
@@ -40,7 +40,7 @@ struct WalkRecord
 
 /// A Manager whose disk reader fails every read covering one of @p faults. @p reader is
 /// set to the injecting reader so the test can prove the fault fired.
-Manager makeFaultingManager(std::vector<uint64_t> faults, FaultInjectingChunkReader*& reader,
+Manager makeFaultingManager(const std::vector<uint64_t>& faults, FaultInjectingChunkReader*& reader,
                             FaultReach reach = FaultReach::Covering)
 {
   return Manager{[faults, reach, &reader](const std::string&) -> std::unique_ptr<ChunkReader>
@@ -68,7 +68,6 @@ WalkEnd walkAndRecord(Manager& manager, uint64_t startOffset, WalkRecord& record
                                                        line.information.nextOffset());
                           });
 }
-}  // namespace
 
 class ChunkWindowWalkTests : public ::testing::Test
 {
@@ -106,6 +105,8 @@ protected:
   std::string _testFilePath{"chunk_window_walk_test.txt"};
 };
 
+}  // namespace
+
 // The whole point of walking window-by-window rather than dumping raw getNext()
 // output is that the re-read overlap at each chunk boundary is skipped exactly
 // once — not just "no gaps" (Manager's own contract) but no duplicates either.
@@ -113,8 +114,8 @@ protected:
 TEST_F(ChunkWindowWalkTests, ForwardWalk_MultiChunkFile_CoversEveryByteExactlyOnce)
 {
   const auto [lines, fileSize]{makeLargeFile(3 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(0u, lines);
-  ASSERT_LT(0u, fileSize);
+  ASSERT_LT(0U, lines);
+  ASSERT_LT(0U, fileSize);
 
   Manager manager;
   manager.enablePrefetch(false);
@@ -146,7 +147,7 @@ TEST_F(ChunkWindowWalkTests, ForwardWalk_MultiChunkFile_CoversEveryByteExactlyOn
 TEST_F(ChunkWindowWalkTests, ShouldStop_TrueImmediately_StopsBeforeAnyLineAndReturnsFalse)
 {
   const auto [lines, fileSize]{makeLargeFile(3 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(0u, lines);
+  ASSERT_LT(0U, lines);
   (void)fileSize;
 
   Manager manager;
@@ -160,13 +161,13 @@ TEST_F(ChunkWindowWalkTests, ShouldStop_TrueImmediately_StopsBeforeAnyLineAndRet
     [&seen](const FormattedLine&) { ++seen; })};
 
   EXPECT_EQ(WalkEnd::Stopped, ended);
-  EXPECT_EQ(0u, seen);
+  EXPECT_EQ(0U, seen);
 }
 
 TEST_F(ChunkWindowWalkTests, ShouldStop_AfterSomeLines_StopsPartway)
 {
   const auto [lines, fileSize]{makeLargeFile(3 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(4u, lines);
+  ASSERT_LT(4U, lines);
   (void)fileSize;
 
   Manager manager;
@@ -190,7 +191,7 @@ TEST_F(ChunkWindowWalkTests, ShouldStop_AfterSomeLines_StopsPartway)
 TEST_F(ChunkWindowWalkTests, ForwardWalk_FromMidFileOffset_NeverEmitsLinesBeforeIt)
 {
   const auto [lines, fileSize]{makeLargeFile(3 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(0u, lines);
+  ASSERT_LT(0U, lines);
 
   const uint64_t startOffset{fileSize / 2};
 
@@ -224,7 +225,7 @@ TEST_F(ChunkWindowWalkTests, ForwardWalk_FromMidFileOffset_NeverEmitsLinesBefore
 TEST_F(ChunkWindowWalkTests, ReadErrorMidFile_WalkCarriesOnToTheEndOfTheFile)
 {
   const auto [lines, fileSize]{makeLargeFile(3 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(0u, lines);
+  ASSERT_LT(0U, lines);
 
   const uint64_t failAt{5 * Manager::DEFAULT_CHUNK_SIZE / 2};
   ASSERT_LT(failAt, fileSize);
@@ -237,9 +238,9 @@ TEST_F(ChunkWindowWalkTests, ReadErrorMidFile_WalkCarriesOnToTheEndOfTheFile)
   const WalkEnd ended{walkAndRecord(manager, 0, record)};
 
   ASSERT_NE(nullptr, reader);
-  EXPECT_LT(0u, reader->faultsInjected()) << "the fault never fired, so this proves nothing";
+  EXPECT_LT(0U, reader->faultsInjected()) << "the fault never fired, so this proves nothing";
   EXPECT_EQ(WalkEnd::Completed, ended);
-  ASSERT_EQ(1u, record.errorRanges.size()) << "the error line must reach the caller, once";
+  ASSERT_EQ(1U, record.errorRanges.size()) << "the error line must reach the caller, once";
   EXPECT_TRUE(record.lineAfterError) << "the walk must read on past the failure";
   EXPECT_EQ(fileSize, record.expectContiguousFrom(0)) << "every byte, once, to the end";
 
@@ -253,7 +254,7 @@ TEST_F(ChunkWindowWalkTests, ReadErrorMidFile_WalkCarriesOnToTheEndOfTheFile)
 TEST_F(ChunkWindowWalkTests, ReadErrorInTheFirstWindow_WalkCarriesOn)
 {
   const auto [lines, fileSize]{makeLargeFile(3 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(0u, lines);
+  ASSERT_LT(0U, lines);
 
   FaultInjectingChunkReader* reader{nullptr};
   Manager manager{makeFaultingManager({0}, reader)};
@@ -261,8 +262,8 @@ TEST_F(ChunkWindowWalkTests, ReadErrorInTheFirstWindow_WalkCarriesOn)
 
   WalkRecord record{};
   EXPECT_EQ(WalkEnd::Completed, walkAndRecord(manager, 0, record));
-  ASSERT_EQ(1u, record.errorRanges.size());
-  EXPECT_EQ(0u, record.errorRanges.front().first);
+  ASSERT_EQ(1U, record.errorRanges.size());
+  EXPECT_EQ(0U, record.errorRanges.front().first);
   EXPECT_FALSE(record.ranges.empty());
   EXPECT_EQ(fileSize, record.expectContiguousFrom(0));
 }
@@ -272,7 +273,7 @@ TEST_F(ChunkWindowWalkTests, ReadErrorInTheFirstWindow_WalkCarriesOn)
 TEST_F(ChunkWindowWalkTests, ReadErrorOnAWalkStartedMidFile_StartsAtTheWalkAndCarriesOn)
 {
   const auto [lines, fileSize]{makeLargeFile(3 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(0u, lines);
+  ASSERT_LT(0U, lines);
 
   const uint64_t startOffset{fileSize / 2};
   FaultInjectingChunkReader* reader{nullptr};
@@ -281,7 +282,7 @@ TEST_F(ChunkWindowWalkTests, ReadErrorOnAWalkStartedMidFile_StartsAtTheWalkAndCa
 
   WalkRecord record{};
   EXPECT_EQ(WalkEnd::Completed, walkAndRecord(manager, startOffset, record));
-  ASSERT_EQ(1u, record.errorRanges.size());
+  ASSERT_EQ(1U, record.errorRanges.size());
   EXPECT_EQ(startOffset, record.errorRanges.front().first);
   EXPECT_EQ(fileSize, record.expectContiguousFrom(startOffset));
 }
@@ -289,7 +290,7 @@ TEST_F(ChunkWindowWalkTests, ReadErrorOnAWalkStartedMidFile_StartsAtTheWalkAndCa
 TEST_F(ChunkWindowWalkTests, TwoFaults_TwoErrorLines_EverythingElseRead)
 {
   const auto [lines, fileSize]{makeLargeFile(6 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(0u, lines);
+  ASSERT_LT(0U, lines);
 
   const uint64_t first{3 * Manager::DEFAULT_CHUNK_SIZE / 2};
   const uint64_t second{9 * Manager::DEFAULT_CHUNK_SIZE / 2};
@@ -299,7 +300,7 @@ TEST_F(ChunkWindowWalkTests, TwoFaults_TwoErrorLines_EverythingElseRead)
 
   WalkRecord record{};
   EXPECT_EQ(WalkEnd::Completed, walkAndRecord(manager, 0, record));
-  ASSERT_EQ(2u, record.errorRanges.size());
+  ASSERT_EQ(2U, record.errorRanges.size());
   EXPECT_LE(record.errorRanges[0].first, first);
   EXPECT_LT(first, record.errorRanges[0].second);
   EXPECT_LE(record.errorRanges[1].first, second);
@@ -314,7 +315,7 @@ TEST_F(ChunkWindowWalkTests, TwoFaults_TwoErrorLines_EverythingElseRead)
 TEST_F(ChunkWindowWalkTests, DeadDevice_OneErrorLinePerChunk_ToTheEndOfTheFile)
 {
   const auto [lines, fileSize]{makeLargeFile(4 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(0u, lines);
+  ASSERT_LT(0U, lines);
 
   const uint64_t failAt{3 * Manager::DEFAULT_CHUNK_SIZE / 2};
   FaultInjectingChunkReader* reader{nullptr};
@@ -337,7 +338,7 @@ TEST_F(ChunkWindowWalkTests, DeadDevice_OneErrorLinePerChunk_ToTheEndOfTheFile)
 TEST_F(ChunkWindowWalkTests, FaultBeyondEndOfFile_WalkCompletesNormally)
 {
   const auto [lines, fileSize]{makeLargeFile(3 * Manager::DEFAULT_CHUNK_SIZE)};
-  ASSERT_LT(0u, lines);
+  ASSERT_LT(0U, lines);
 
   FaultInjectingChunkReader* reader{nullptr};
   Manager manager{makeFaultingManager({fileSize + 1}, reader)};
@@ -347,7 +348,7 @@ TEST_F(ChunkWindowWalkTests, FaultBeyondEndOfFile_WalkCompletesNormally)
   const WalkEnd ended{walkAndRecord(manager, 0, record)};
 
   ASSERT_NE(nullptr, reader);
-  EXPECT_EQ(0u, reader->faultsInjected());
+  EXPECT_EQ(0U, reader->faultsInjected());
   EXPECT_EQ(WalkEnd::Completed, ended);
   EXPECT_TRUE(record.errorRanges.empty());
   ASSERT_FALSE(record.ranges.empty());

@@ -174,10 +174,10 @@ private:
   return true;
 }
 
-void copyColors(const Surface& from, Surface& to)
+void copyColors(const Surface& from, Surface& into)
 {
-  to.elements = from.elements;
-  to.layers = from.layers;
+  into.elements = from.elements;
+  into.layers = from.layers;
 }
 
 [[nodiscard]] bool sameSurfaceColors(const Surface& one, const Surface& two)
@@ -241,11 +241,11 @@ std::optional<Appearance> colorsFromJson(const json& jsn, std::string& problem)
   return colors;
 }
 
-void adoptColors(const Appearance& from, Appearance& to)
+void adoptColors(const Appearance& from, Appearance& into)
 {
-  copyColors(from.display.body, to.display.body);
-  copyColors(from.page.body, to.page.body);
-  copyColors(from.page.furniture, to.page.furniture);
+  copyColors(from.display.body, into.display.body);
+  copyColors(from.page.body, into.page.body);
+  copyColors(from.page.furniture, into.page.furniture);
 }
 
 bool sameColors(const Appearance& one, const Appearance& two)

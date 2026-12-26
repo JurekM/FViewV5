@@ -56,13 +56,13 @@ private:
   HWND _hwnd{nullptr};
   HWND _tabControl{nullptr};
 
-  std::unique_ptr<DisplayTab>    _displayTab;
-  std::unique_ptr<PrintTab>      _printTab;
-  std::unique_ptr<FormattingTab> _formattingTab;
-  std::unique_ptr<GeneralTab>    _generalTab;
+  std::unique_ptr<DisplayTab>    _displayTab{};
+  std::unique_ptr<PrintTab>      _printTab{};
+  std::unique_ptr<FormattingTab> _formattingTab{};
+  std::unique_ptr<GeneralTab>    _generalTab{};
 
   fview::Settings& _settings;
-  fview::Settings  _workingCopy;
-  PageSetupHandler _pageSetup;
-  SchemeHost       _schemes;
+  fview::Settings  _workingCopy{};
+  PageSetupHandler _pageSetup{};
+  SchemeHost       _schemes{};
 };

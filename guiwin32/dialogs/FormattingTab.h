@@ -95,6 +95,6 @@ private:
 
   // Current state
   std::string _currentFormatter{"text"};
-  std::map<std::string, fview::FormattingSettings> _formattingMap;
-  std::vector<std::pair<std::string, std::string>> _currentOptions;  // [(key, value), ...]
+  std::map<std::string, fview::FormattingSettings> _formattingMap{};
+  std::vector<std::pair<std::string, std::string>> _currentOptions{};  // [(key, value), ...]
 };

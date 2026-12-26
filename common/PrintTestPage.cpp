@@ -33,6 +33,7 @@ constexpr size_t COLUMN_WIDTH{8};
 {
   const bool negative{value < 0.0F};
   const float magnitude{negative ? -value : value};
+  // NOLINTNEXTLINE(bugprone-incorrect-roundings): a magnitude, never negative
   const int hundredths{static_cast<int>((magnitude * 100.0F) + 0.5F)};
   const int whole{hundredths / 100};
   const int fraction{hundredths % 100};
@@ -68,9 +69,10 @@ constexpr size_t COLUMN_WIDTH{8};
 [[nodiscard]] std::string marginRowMm(const std::string& label, const Margins& outer,
                                       const Margins& inner)
 {
-  const Margins ring{(outer.left - inner.left) * 25.4F, (outer.top - inner.top) * 25.4F,
-                     (outer.right - inner.right) * 25.4F,
-                     (outer.bottom - inner.bottom) * 25.4F};
+  const Margins ring{.left = (outer.left - inner.left) * 25.4F,
+                     .top = (outer.top - inner.top) * 25.4F,
+                     .right = (outer.right - inner.right) * 25.4F,
+                     .bottom = (outer.bottom - inner.bottom) * 25.4F};
   return marginRow(label, ring);
 }
 

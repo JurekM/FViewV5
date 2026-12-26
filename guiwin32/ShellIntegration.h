@@ -1,7 +1,8 @@
 #pragma once
 #include <windows.h>
 
-namespace fview {
+namespace fview
+{
 
 /// Write HKCU context-menu entry so Explorer shows "Open with FView" for all files.
 /// Returns ERROR_SUCCESS on success, otherwise a Win32 error code.

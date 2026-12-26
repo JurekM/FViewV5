@@ -147,9 +147,9 @@ struct LayerSpec
 
 struct Surface
 {
-  FontSpec     font;
-  ElementTable elements;
-  LayerSpec    layers;
+  FontSpec     font{};
+  ElementTable elements{};
+  LayerSpec    layers{};
   /// Multiplier on the font's line height.
   /// @details Here rather than in a shared "common settings" section because it is not one
   ///          value shared by two media -- it is the same concept per medium, which is what
@@ -214,15 +214,15 @@ struct Appearance
 {
   struct Display
   {
-    Surface body;
+    Surface body{};
 
     auto operator<=>(const Display&) const = default;
   } display;
 
   struct Page
   {
-    Surface body;
-    Surface furniture;   // header and footer
+    Surface body{};
+    Surface furniture{};   // header and footer
 
     auto operator<=>(const Page&) const = default;
   } page;

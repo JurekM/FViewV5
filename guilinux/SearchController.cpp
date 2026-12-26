@@ -15,7 +15,7 @@ SearchController::makeHighlights(const fview::LineCacheT<char>& cache) const
   }
 
   const QString qtQuery{QString::fromUtf8(queryUtf8.data(), static_cast<qsizetype>(queryUtf8.size()))};
-  const Qt::CaseSensitivity cs{caseSensitive() ? Qt::CaseSensitive : Qt::CaseInsensitive};
+  const Qt::CaseSensitivity sensitivity{caseSensitive() ? Qt::CaseSensitive : Qt::CaseInsensitive};
   const auto& active{activeMatch()};
 
   for (auto iter{cache.begin()}; iter != cache.end(); ++iter)
@@ -39,13 +39,15 @@ SearchController::makeHighlights(const fview::LineCacheT<char>& cache) const
     }
 
     // Find all occurrences of the query in this line
-    qsizetype pos{lineText.indexOf(qtQuery, 0, cs)};
+    qsizetype pos{lineText.indexOf(qtQuery, 0, sensitivity)};
     while (pos != -1)
     {
       const bool isActive{static_cast<size_t>(pos) == activeMatchStart};
-      highlights.push_back({line.information.fileOffset, static_cast<size_t>(pos),
-                            static_cast<size_t>(qtQuery.size()), isActive});
-      pos = lineText.indexOf(qtQuery, pos + std::max<qsizetype>(qtQuery.size(), 1), cs);
+      highlights.push_back({.lineOffset = line.information.fileOffset,
+                            .wcharStart = static_cast<size_t>(pos),
+                            .wcharLength = static_cast<size_t>(qtQuery.size()),
+                            .isActive = isActive});
+      pos = lineText.indexOf(qtQuery, pos + std::max<qsizetype>(qtQuery.size(), 1), sensitivity);
     }
   }
 

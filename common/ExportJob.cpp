@@ -46,7 +46,7 @@ size_t ExportJob::getLinesWritten() const
 
 void ExportJob::workerThread()
 {
-  auto done = [this](bool success) { postDone(_config.notifier, NotifyEvent::ExportDone, success); };
+  auto done{[this](bool success) { postDone(_config.notifier, NotifyEvent::ExportDone, success); }};
 
   // Step 1: start manager
   // Prefetch off: the chunk-window walk below reads one chunk per window, so memory stays
@@ -89,6 +89,7 @@ void ExportJob::workerThread()
     return;
   }
 
+  // NOLINTNEXTLINE(hicpp-signed-bitwise): the standard library declares openmode signed
   std::ofstream outFile{_config.outputPath, std::ios::binary | std::ios::trunc};
   if (!outFile.is_open())
   {

@@ -66,12 +66,12 @@ public:
   /// @param jobName  Used in log messages.
   void summarize(std::string_view jobName) const
   {
-    if (_discrepancyCount > MAX_LOGGED)
+    if (MAX_LOGGED < _discrepancyCount)
     {
       SPDLOG_WARN("[{}] {} total offset discrepancies (only first {} logged)",
                   jobName, _discrepancyCount, MAX_LOGGED);
     }
-    else if (_discrepancyCount > 0)
+    else if (0 < _discrepancyCount)
     {
       SPDLOG_WARN("[{}] {} offset discrepanc{} detected",
                   jobName, _discrepancyCount,
@@ -85,7 +85,7 @@ public:
   }
 
 private:
-  std::optional<uint64_t> _expectedNextOffset;
+  std::optional<uint64_t> _expectedNextOffset{};
   int                     _discrepancyCount{0};
 };
 

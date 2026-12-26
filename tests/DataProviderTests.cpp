@@ -15,6 +15,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <mutex>
 #include <thread>
@@ -30,7 +31,8 @@ namespace
 class RecordingNotifier : public fview::WorkerNotifier
 {
 public:
-  void notify(NotifyEvent event, uint64_t, uint64_t, void*) override
+  void notify(NotifyEvent event, uint64_t /*first*/, uint64_t /*second*/,
+              void* /*payload*/) override
   {
     const std::lock_guard lock(_mutex);
     _events.push_back(event);
@@ -83,9 +85,7 @@ std::string fixedWidthContent()
   std::string content;
   for (int i{0}; i < 40; ++i)
   {
-    char line[16];
-    snprintf(line, sizeof(line), "line %03d\n", i);
-    content += line;
+    content += std::format("line {:03}\n", i);
   }
   return content;
 }
@@ -343,7 +343,7 @@ TEST(DataProviderTests, Jump_DropsOlderRequestsAndResults)
     ASSERT_TRUE(notifier.waitFor(NotifyEvent::DataReady));
     (void)drainBlocks(provider);
 
-    for (uint64_t position : {27, 54, 81, 108, 135})
+    for (const uint64_t position : {27, 54, 81, 108, 135})
     {
       provider.requestData({.position = position, .lines = 3, .bytes = 0, .direction = fview::ReadDirection::Forward});
     }

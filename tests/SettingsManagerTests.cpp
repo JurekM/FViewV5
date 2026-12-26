@@ -10,6 +10,9 @@
 
 using namespace fview;
 
+namespace
+{
+
 class SettingsManagerTests : public ::testing::Test
 {
 protected:
@@ -29,8 +32,10 @@ protected:
     }
   }
 
-  std::filesystem::path _tempDir;
+  std::filesystem::path _tempDir{};
 };
+
+}  // namespace
 
 // Test: Load non-existent file returns defaults
 TEST_F(SettingsManagerTests, Load_NonExistentFile_ReturnsDefaults)

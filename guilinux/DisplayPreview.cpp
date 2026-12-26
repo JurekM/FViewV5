@@ -81,7 +81,8 @@ void DisplayPreview::paintEvent(QPaintEvent* event)
     if (sample.isSearchMatch || sample.isActiveSearchMatch)
     {
       highlights.push_back(fview::MatchHighlight{
-        offsets[index].fileOffset, 0, fview::SAMPLE_SPAN_COLUMNS, sample.isActiveSearchMatch});
+        .lineOffset = offsets[index].fileOffset, .wcharStart = 0,
+        .wcharLength = fview::SAMPLE_SPAN_COLUMNS, .isActive = sample.isActiveSearchMatch});
     }
     if (sample.isSelected)
     {

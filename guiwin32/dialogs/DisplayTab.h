@@ -79,8 +79,8 @@ private:
 
   // Working data (kept in sync with controls)
   std::string  _fontFamily{"Consolas"};
-  float        _fontSize{10.0f};
-  float        _lineSpacing{1.2f};
+  float        _fontSize{10.0F};
+  float        _lineSpacing{1.2F};
   bool         _showHScrollBar{true};
   bool         _showTitles{false};
   bool         _showGutter{false};

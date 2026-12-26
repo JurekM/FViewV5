@@ -282,10 +282,10 @@ HGLOBAL createSeededDevNames()
   size_t offset{HEADER_CHARS};
   const auto append{[&](const std::wstring& value)
   {
-    const auto at{static_cast<WORD>(offset)};
+    const auto position{static_cast<WORD>(offset)};
     std::copy_n(value.c_str(), value.size() + 1, text + offset);
     offset += value.size() + 1;
-    return at;
+    return position;
   }};
 
   names->wDriverOffset = append(driver);
@@ -327,14 +327,14 @@ HGLOBAL cloneDevMode(HGLOBAL source)
     return nullptr;
   }
 
-  auto* to{static_cast<BYTE*>(GlobalLock(copy))};
-  if (to == nullptr)
+  auto* target{static_cast<BYTE*>(GlobalLock(copy))};
+  if (target == nullptr)
   {
     GlobalFree(copy);
     return nullptr;
   }
 
-  std::copy_n(from, size, to);
+  std::copy_n(from, size, target);
   GlobalUnlock(copy);
   return copy;
 }

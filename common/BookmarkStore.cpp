@@ -32,7 +32,7 @@ std::map<std::string, std::set<uint64_t>> parseAllEntries(const std::string& con
         {
           result[currentKey].insert(std::stoull(line));
         }
-        catch (...)
+        catch (...)  // NOLINT(bugprone-empty-catch): the comment says why
         {
           // Ignore lines that are not valid offsets.
         }
@@ -112,7 +112,7 @@ void BookmarkStore::doSave(bool forceEmpty)
   }
   const std::string key{_filePath.string()};
 
-  auto applyEdits = [&](std::string content)
+  auto applyEdits{[&](const std::string& content)
   {
     auto entries{parseAllEntries(content)};
 
@@ -136,7 +136,7 @@ void BookmarkStore::doSave(bool forceEmpty)
       entries[key] = std::move(offsets);
     }
     return serializeAllEntries(entries);
-  };
+  }};
 
   // The derived class is responsible for holding an appropriate lock for the entire duration of
   // this call, so we can be sure that the file content does not change between our read and write.

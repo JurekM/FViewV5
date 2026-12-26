@@ -172,7 +172,7 @@ TEST(StatusBarTextTests, Job_Outcomes)
   EXPECT_EQ("Export cancelled", exportDoneMessage(false, 10, "", none));
 
   ReadErrorTally errors{};
-  errors.add({4096, 8192});
+  errors.add({.start = 4096, .next = 8192});
   const std::string withErrors{exportDoneMessage(true, 2, "", errors)};
   EXPECT_EQ(0U, withErrors.find("Exported 2 lines \xE2\x80\x94 1 read error")) << withErrors;
 }

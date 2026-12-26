@@ -41,7 +41,7 @@ std::unique_ptr<PrintJob>
 PrintJob::showDialogAndStart(HWND hOwner, fview::WorkerNotifier* notifier,
                               const PrintConfiguration& config, HGLOBAL hDevMode)
 {
-  PRINTPAGERANGE pageRange{1, 9999};
+  PRINTPAGERANGE pageRange{.nFromPage = 1, .nToPage = 9999};
 
   PRINTDLGEXW pdex{};
   pdex.lStructSize    = sizeof(pdex);
@@ -96,6 +96,7 @@ PrintJob::showDialogAndStart(HWND hOwner, fview::WorkerNotifier* notifier,
   // A single page ("1", "2") comes back as PD_CURRENTPAGE, not PD_PAGENUMS, with the range
   // filled in ("1" gives currentpage=true first=1-1, on Windows 11). Reading only
   // PD_PAGENUMS would print the whole file for any one-page range.
+  // NOLINTNEXTLINE(hicpp-signed-bitwise): the API declares its flags as signed constants
   if ((pdex.Flags & (PD_PAGENUMS | PD_CURRENTPAGE)) != 0 && 0 < pdex.nPageRanges)
   {
     job->_fromPage = pdex.lpPageRanges[0].nFromPage;
@@ -137,7 +138,7 @@ void PrintJob::start()
 void PrintJob::workerThread()
 {
   SPDLOG_DEBUG("PrintJob: workerThread start");
-  auto done = [this](bool success) { postDone(_notifier, NotifyEvent::PrintDone, success); };
+  auto done{[this](bool success) { postDone(_notifier, NotifyEvent::PrintDone, success); }};
 
   if (!_print.hdc)
   {
@@ -271,14 +272,14 @@ void PrintJob::workerThread()
 
   const int lpp{_print.layout.linesPerPage};
 
-  auto inRange = [&]() -> bool
+  auto inRange{[&]() -> bool
     {
       return _fromPage == 0 ||
-             (static_cast<DWORD>(pageNum) >= _fromPage &&
+             (_fromPage <= static_cast<DWORD>(pageNum) &&
               static_cast<DWORD>(pageNum) <= _toPage);
-    };
+    }};
 
-  auto beginPage = [&]()
+  auto beginPage{[&]()
     {
       pageNum++;
 
@@ -304,9 +305,9 @@ void PrintJob::workerThread()
       _print.paintHeader(_print.hdc.get(), pageNum, totalPages);
       _print.paintTitles(_print.hdc.get());
       pageOpen = true;
-    };
+    }};
 
-  auto endPage = [&]()
+  auto endPage{[&]()
     {
       if (pageOpen)
       {
@@ -324,7 +325,7 @@ void PrintJob::workerThread()
         pageOpen = false;
       }
       lineOnPage = 0;
-    };
+    }};
 
   bool finished{false};
   (void)walkChunkWindows(
@@ -346,7 +347,8 @@ void PrintJob::workerThread()
       if (pageOpen)
       {
         const std::wstring text{fview::m2w(line.text)};
-        _print.paintBodyLine(_print.hdc.get(), FormattedLineWide{line.information, text}, lineOnPage,
+        const FormattedLineWide wide{.information = line.information, .text = text};
+        _print.paintBodyLine(_print.hdc.get(), wide, lineOnPage,
                              _print.config.bookmarks.isBookmarked(
                                line.information.fileOffset, line.information.nextOffset()));
         // Printed like any other line, in the error style, and the walk carries on. Only
@@ -357,7 +359,7 @@ void PrintJob::workerThread()
         }
       }
 
-      if (++lineOnPage >= lpp)
+      if (lpp <= ++lineOnPage)
       {
         endPage();
         if (0 < _print.config.pagesToPrint && _print.config.pagesToPrint <= _pagesRendered)
@@ -375,7 +377,7 @@ void PrintJob::workerThread()
     });
 
   // Close any partial last page
-  if (lineOnPage > 0)
+  if (0 < lineOnPage)
   {
     endPage();
   }

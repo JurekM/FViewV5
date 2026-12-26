@@ -16,7 +16,7 @@ public:
     _hwnd = hwnd;
   }
 
-  void notify(fview::NotifyEvent event, uint64_t a = 0, uint64_t b = 0, void* payload = nullptr) override
+  void notify(fview::NotifyEvent event, uint64_t first = 0, uint64_t second = 0, void* payload = nullptr) override
   {
     if (_hwnd == nullptr)
     {
@@ -24,8 +24,8 @@ public:
     }
 
     const UINT message{toMessage(event)};
-    const WPARAM wParam{static_cast<WPARAM>(a)};
-    const LPARAM lParam{payload != nullptr ? reinterpret_cast<LPARAM>(payload) : static_cast<LPARAM>(b)};
+    const WPARAM wParam{static_cast<WPARAM>(first)};
+    const LPARAM lParam{payload != nullptr ? reinterpret_cast<LPARAM>(payload) : static_cast<LPARAM>(second)};
     PostMessage(_hwnd, message, wParam, lParam);
   }
 

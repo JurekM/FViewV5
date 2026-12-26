@@ -33,7 +33,7 @@ FileInfo DiskChunkReader::open(const std::string& filePath, uint64_t position)
   _fileSize = info.fileSize;
 
   position = _fileSize <= position ? _fileSize : position;
-  _file.seekg(static_cast<std::streampos>(position));
+  _file.seekg(static_cast<std::streamoff>(position));
 
   return info;
 }
@@ -83,7 +83,7 @@ ChunkPtr DiskChunkReader::read(size_t chunkSize, uint64_t position, bool readBac
 
   if (_file.is_open())
   {
-    _file.seekg(static_cast<std::streampos>(position), std::ios::beg);
+    _file.seekg(static_cast<std::streamoff>(position), std::ios::beg);
   }
 
   auto chunk{read(chunkSize)};
@@ -124,6 +124,8 @@ ChunkPtr DiskChunkReader::read(size_t chunkSize)
       size_t totalRead{0};
       while (totalRead < chunkSize && _file.good())
       {
+        // read() takes char*; reading bytes through char* is what the language allows.
+        // NOLINTNEXTLINE(*-reinterpret-cast)
         _file.read(reinterpret_cast<char*>(chunk->data.data()) + totalRead,
                    static_cast<std::streamsize>(chunkSize - totalRead));
         const size_t bytes{static_cast<size_t>(_file.gcount())};

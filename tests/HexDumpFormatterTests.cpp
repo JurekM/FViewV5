@@ -13,20 +13,20 @@ TEST(HexDumpFormatterTests, FormatChunk_BasicData_FormatsCorrectly)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 16;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "Hello World12345";
+  std::string data{"Hello World12345"};
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);  // 16 bytes = 1 line (32 bytes per line)
 
-  auto line = block->getLine(0);
+  auto line{block->getLine(0)};
   // Should start with offset
   EXPECT_TRUE(line.text.find("00000000:") != std::string_view::npos);
   // Should contain hex values
@@ -44,16 +44,16 @@ TEST(HexDumpFormatterTests, FormatChunk_32Bytes_SingleLine)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 32;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "12345678901234567890123456789012";
+  std::string data{"12345678901234567890123456789012"};
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);  // Exactly 32 bytes = 1 line
 }
 
@@ -65,22 +65,22 @@ TEST(HexDumpFormatterTests, FormatChunk_64Bytes_TwoLines)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 64;
   chunk->descriptor.isLastChunk = true;
   std::string data(64, 'A');
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 2);  // 64 bytes = 2 lines
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_TRUE(line1.text.find("00000000:") != std::string_view::npos);
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_TRUE(line2.text.find("00000020:") != std::string_view::npos);  // Offset 32 (0x20)
 }
 
@@ -92,16 +92,16 @@ TEST(HexDumpFormatterTests, FormatChunk_NonPrintable_ShowsAsDots)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 8;
   chunk->descriptor.isLastChunk = true;
   chunk->data = {0x00, 0x01, 0x02, 0x03, 0x41, 0x42, 0x43, 0x44};  // Control chars + "ABCD"
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
 
   // Control characters should be dots, printable should be letters
   const std::string text(line.text);
@@ -116,18 +116,18 @@ TEST(HexDumpFormatterTests, FormatChunk_EmptyData_CreatesEmptyLine)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 0;
   chunk->descriptor.isLastChunk = true;
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);
 
-  auto line = block->getLine(0);
+  auto line{block->getLine(0)};
   EXPECT_TRUE(line.information.isEndOfFile);
 }
 
@@ -139,20 +139,20 @@ TEST(HexDumpFormatterTests, FormatChunk_FileOffset_DisplayedCorrectly)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0x1000;  // Start at offset 4096
   chunk->descriptor.byteCount = 64;
   chunk->descriptor.isLastChunk = true;
   std::string data(64, 'X');
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
-  auto line1 = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line1{block->getLine(0)};
   EXPECT_TRUE(line1.text.find("00001000:") != std::string_view::npos);
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_TRUE(line2.text.find("00001020:") != std::string_view::npos);  // 0x1000 + 0x20
 }
 
@@ -164,17 +164,17 @@ TEST(HexDumpFormatterTests, FormatChunk_LastChunk_SetsEndOfFileFlag)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 16;
   chunk->descriptor.isLastChunk = true;
   std::string data(16, 'A');
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
-  auto lastLine = block->getLine(block->lines.size() - 1);
+  const auto& block{blocks[0]};
+  auto lastLine{block->getLine(block->lines.size() - 1)};
   EXPECT_TRUE(lastLine.information.isEndOfFile);
 }
 
@@ -186,17 +186,17 @@ TEST(HexDumpFormatterTests, FormatChunk_NotLastChunk_DoesNotSetEndOfFile)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 32;
   chunk->descriptor.isLastChunk = false;
   std::string data(32, 'B');
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
-  auto lastLine = block->getLine(block->lines.size() - 1);
+  const auto& block{blocks[0]};
+  auto lastLine{block->getLine(block->lines.size() - 1)};
   EXPECT_FALSE(lastLine.information.isEndOfFile);
 }
 
@@ -208,11 +208,11 @@ TEST(HexDumpFormatterTests, FormatChunk_NullChunk_ReturnsErrorBlock)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto blocks = formatter.format(nullptr);
+  auto blocks{formatter.format(nullptr)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
   EXPECT_TRUE(line.information.isErrorMessage);
 }
 
@@ -224,14 +224,14 @@ TEST(HexDumpFormatterTests, FormatChunk_ErrorChunk_ReturnsErrorBlock)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.isError = true;
   chunk->descriptor.errorMessage = "Read error";
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
   EXPECT_TRUE(line.information.isErrorMessage);
   EXPECT_TRUE(line.text.find("Read error") != std::string_view::npos);
 }
@@ -244,17 +244,17 @@ TEST(HexDumpFormatterTests, FormatChunk_PartialLine_PaddedCorrectly)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 5;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "Hello";
+  std::string data{"Hello"};
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
 
   // Line should have padding spaces for missing bytes
   // Format: "00000000: 48 65 6C 6C 6F   ... |Hello                           |"
@@ -269,21 +269,21 @@ TEST(HexDumpFormatterTests, FormatChunk_FileBytes_TrackCorrectly)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 64;
   chunk->descriptor.isLastChunk = true;
   std::string data(64, 'Y');
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.information.fileBytes, 32);
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.information.fileBytes, 32);
 }
 
@@ -294,7 +294,7 @@ TEST(HexDumpFormatterTests, Initialize_WrongFormatType_ReturnsTrue)
   ProcessingRequest request;
   request.formatType = "text";
 
-  const bool result = formatter.initialize(request);
+  const bool result{formatter.initialize(request)};
   EXPECT_FALSE(result);
 }
 
@@ -305,7 +305,7 @@ TEST(HexDumpFormatterTests, Initialize_CorrectFormatType_ReturnsTrue)
   ProcessingRequest request;
   request.formatType = "hex";
 
-  const bool result = formatter.initialize(request);
+  const bool result{formatter.initialize(request)};
   EXPECT_TRUE(result);
 }
 
@@ -317,15 +317,15 @@ TEST(HexDumpFormatterTests, EmptyData_NotLastChunk_IsEndOfFileFalse)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 0;
   chunk->descriptor.isLastChunk = false;
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);
   EXPECT_FALSE(block->lines[0].isEndOfFile);
 }
@@ -338,16 +338,16 @@ TEST(HexDumpFormatterTests, MultiLine_OnlyLastLine_HasIsEndOfFile)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 96;
   chunk->descriptor.isLastChunk = true;
   chunk->data.assign(96, 0xAA);
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 3);
 
   EXPECT_FALSE(block->lines[0].isEndOfFile);
@@ -363,16 +363,16 @@ TEST(HexDumpFormatterTests, LineDescriptor_FileOffset_AdvancesByBytesPerLine)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0x2000;
   chunk->descriptor.byteCount = 96;
   chunk->descriptor.isLastChunk = false;
   chunk->data.assign(96, 0x00);
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 3);
 
   EXPECT_EQ(block->lines[0].fileOffset, 0x2000U);
@@ -388,16 +388,16 @@ TEST(HexDumpFormatterTests, LineDescriptor_FileBytes_FullAndPartialLines)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 40;  // 32 full + 8 partial
   chunk->descriptor.isLastChunk = true;
   chunk->data.assign(40, 0xFF);
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 2);
 
   EXPECT_EQ(block->lines[0].fileBytes, 32U);
@@ -412,20 +412,20 @@ TEST(HexDumpFormatterTests, TextBuffer_EachLine_NullTerminated)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 64;
   chunk->descriptor.isLastChunk = true;
   chunk->data.assign(64, 0x41);  // 'A'
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
 
-  for (size_t i = 0; i < block->lines.size(); ++i)
+  for (size_t i{0}; i < block->lines.size(); ++i)
   {
-    const auto& desc = block->lines[i];
+    const auto& desc{block->lines[i]};
     ASSERT_LT(desc.bufferOffset + desc.lineLength, block->textBuffer.size())
         << "Line " << i << " extends past textBuffer";
     EXPECT_EQ(block->textBuffer[desc.bufferOffset + desc.lineLength], '\0')
@@ -441,22 +441,22 @@ TEST(HexDumpFormatterTests, LineDescriptor_BufferOffset_ConsecutiveLinesAdjacent
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 96;
   chunk->descriptor.isLastChunk = false;
   chunk->data.assign(96, 0x55);
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 3);
 
-  for (size_t i = 0; i + 1 < block->lines.size(); ++i)
+  for (size_t i{0}; i + 1 < block->lines.size(); ++i)
   {
-    const auto& cur = block->lines[i];
-    const auto& next = block->lines[i + 1];
+    const auto& cur{block->lines[i]};
+    const auto& next{block->lines[i + 1]};
     EXPECT_EQ(next.bufferOffset, cur.bufferOffset + cur.lineLength + 1)
         << "Lines " << i << " and " << (i + 1) << " are not adjacent in buffer";
   }
@@ -470,18 +470,18 @@ TEST(HexDumpFormatterTests, IsIncomplete_NeverSet)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 40;
   chunk->descriptor.isLastChunk = false;
   chunk->data.assign(40, 0xBB);
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
 
-  for (size_t i = 0; i < block->lines.size(); ++i)
+  for (size_t i{0}; i < block->lines.size(); ++i)
   {
     EXPECT_FALSE(block->lines[i].isIncomplete) << "Line " << i << " should not be incomplete";
   }
@@ -497,16 +497,16 @@ TEST(HexDumpFormatterTests, SetOptions_BytesPerLine_ChangesLineGrouping)
   options[BYTES_PER_LINE] = "16";
   formatter.setOptions(options);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 32;
   chunk->descriptor.isLastChunk = true;
   chunk->data.assign(32, 0x41);
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 2) << "32 bytes at 16 bytes-per-line must produce 2 lines";
   EXPECT_EQ(block->lines[0].fileBytes, 16U);
   EXPECT_EQ(block->lines[1].fileOffset, 16U);
@@ -522,16 +522,16 @@ TEST(HexDumpFormatterTests, SetOptions_UppercaseFalse_RendersLowercaseHex)
   options[UPPERCASE] = "false";
   formatter.setOptions(options);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 1;
   chunk->descriptor.isLastChunk = true;
   chunk->data = {0xAB};
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
   EXPECT_TRUE(line.text.find("ab") != std::string_view::npos)
       << "Expected lowercase 'ab' in: " << line.text;
   EXPECT_TRUE(line.text.find("AB") == std::string_view::npos)
@@ -549,16 +549,16 @@ TEST(HexDumpFormatterTests, SetOptions_GroupBy_ChangesByteGroupingSpacing)
   options[GROUP_BY] = "4";
   formatter.setOptions(options);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 8;
   chunk->descriptor.isLastChunk = true;
   chunk->data.assign(8, 0x00);
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
   // With bytes-per-line=8 and group-by=4, the extra space lands after the 4th byte,
   // giving "00 00 00 00  00 00 00 00" (two spaces at the group boundary).
   EXPECT_TRUE(line.text.find("00 00 00 00  00 00 00 00") != std::string_view::npos)
@@ -577,7 +577,7 @@ TEST(HexDumpFormatterTests, GetOptions_AfterSetOptions_RoundTrips)
   options[GROUP_BY] = "4";
   formatter.setOptions(options);
 
-  auto result = formatter.getOptions();
+  auto result{formatter.getOptions()};
   EXPECT_EQ(result[BYTES_PER_LINE], "16");
   EXPECT_EQ(result[UPPERCASE], "false");
   EXPECT_EQ(result[GROUP_BY], "4");
@@ -591,16 +591,16 @@ TEST(HexDumpFormatterTests, MultiChunk_FileOffset_ContinuesFromPreviousChunk)
   request.formatType = "hex";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 64;
   chunk->descriptor.byteCount = 32;
   chunk->descriptor.isLastChunk = true;
   chunk->data.assign(32, 0xCC);
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);
 
   EXPECT_EQ(block->lines[0].fileOffset, 64U);

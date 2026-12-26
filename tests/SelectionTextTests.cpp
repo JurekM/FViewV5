@@ -41,7 +41,7 @@ FormattedBlockWidePtr makeBlock(uint64_t startOffset, const std::vector<std::wst
   return block;
 }
 
-static SelectionState makeSelection(uint64_t anchorOffset, size_t anchorChar,
+SelectionState makeSelection(uint64_t anchorOffset, size_t anchorChar,
                                     uint64_t activeOffset, size_t activeChar)
 {
   SelectionState sel{};
@@ -241,33 +241,33 @@ TEST(GetSelectionTextTests, SelectionEndBeyondCache_IncludesAvailableLines)
 
 TEST(SelectionStateTests, DefaultConstruction_TextIsEmpty)
 {
-  const SelectionState s;
-  EXPECT_TRUE(s.text.empty());
-  EXPECT_FALSE(s.hasSelection);
+  const SelectionState selection;
+  EXPECT_TRUE(selection.text.empty());
+  EXPECT_FALSE(selection.hasSelection);
 }
 
 TEST(SelectionStateTests, Clear_AlsoClearsCommittedText)
 {
-  SelectionState s;
-  s.anchor       = {.lineOffset = 0, .charIndex = 0};
-  s.active       = {.lineOffset = 0, .charIndex = 5};
-  s.hasSelection = true;
-  s.text         = L"hello";
+  SelectionState selection;
+  selection.anchor       = {.lineOffset = 0, .charIndex = 0};
+  selection.active       = {.lineOffset = 0, .charIndex = 5};
+  selection.hasSelection = true;
+  selection.text         = L"hello";
 
-  s.clear();
+  selection.clear();
 
-  EXPECT_FALSE(s.hasSelection);
-  EXPECT_TRUE(s.text.empty());
-  EXPECT_EQ(s.anchor, SelectionPoint{});
-  EXPECT_EQ(s.active, SelectionPoint{});
+  EXPECT_FALSE(selection.hasSelection);
+  EXPECT_TRUE(selection.text.empty());
+  EXPECT_EQ(selection.anchor, SelectionPoint{});
+  EXPECT_EQ(selection.active, SelectionPoint{});
 }
 
 TEST(SelectionStateTests, Clear_OnAlreadyEmptyState_IsIdempotent)
 {
-  SelectionState s;
-  s.clear();  // Must not crash or corrupt state
-  EXPECT_FALSE(s.hasSelection);
-  EXPECT_TRUE(s.text.empty());
+  SelectionState selection;
+  selection.clear();  // Must not crash or corrupt state
+  EXPECT_FALSE(selection.hasSelection);
+  EXPECT_TRUE(selection.text.empty());
 }
 
 // ============================================================================
@@ -278,47 +278,47 @@ namespace
 {
 SelectionState spanning(SelectionPoint anchor, SelectionPoint active)
 {
-  SelectionState s;
-  s.anchor       = anchor;
-  s.active       = active;
-  s.hasSelection = true;
-  return s;
+  SelectionState selection;
+  selection.anchor       = anchor;
+  selection.active       = active;
+  selection.hasSelection = true;
+  return selection;
 }
 }  // namespace
 
 TEST(SelectionStateTests, ColumnsOn_OneLine_IsTheRangeBetweenTheEnds)
 {
-  const SelectionState s{spanning({.lineOffset = 10, .charIndex = 2}, {.lineOffset = 10, .charIndex = 7})};
-  EXPECT_EQ(s.columnsOn(10, 20), std::make_pair(size_t{2}, size_t{7}));
+  const SelectionState selection{spanning({.lineOffset = 10, .charIndex = 2}, {.lineOffset = 10, .charIndex = 7})};
+  EXPECT_EQ(selection.columnsOn(10, 20), std::make_pair(size_t{2}, size_t{7}));
 }
 
 TEST(SelectionStateTests, ColumnsOn_EitherOrder_IsTheSame)
 {
-  const SelectionState s{spanning({.lineOffset = 10, .charIndex = 7}, {.lineOffset = 10, .charIndex = 2})};
-  EXPECT_EQ(s.columnsOn(10, 20), std::make_pair(size_t{2}, size_t{7}));
+  const SelectionState selection{spanning({.lineOffset = 10, .charIndex = 7}, {.lineOffset = 10, .charIndex = 2})};
+  EXPECT_EQ(selection.columnsOn(10, 20), std::make_pair(size_t{2}, size_t{7}));
 }
 
 TEST(SelectionStateTests, ColumnsOn_SeveralLines_FirstFromStartLastToEndMiddleWhole)
 {
-  const SelectionState s{spanning({.lineOffset = 10, .charIndex = 4}, {.lineOffset = 50, .charIndex = 3})};
-  EXPECT_EQ(s.columnsOn(10, 20), std::make_pair(size_t{4}, size_t{20}));
-  EXPECT_EQ(s.columnsOn(30, 12), std::make_pair(size_t{0}, size_t{12}));
-  EXPECT_EQ(s.columnsOn(50, 20), std::make_pair(size_t{0}, size_t{3}));
+  const SelectionState selection{spanning({.lineOffset = 10, .charIndex = 4}, {.lineOffset = 50, .charIndex = 3})};
+  EXPECT_EQ(selection.columnsOn(10, 20), std::make_pair(size_t{4}, size_t{20}));
+  EXPECT_EQ(selection.columnsOn(30, 12), std::make_pair(size_t{0}, size_t{12}));
+  EXPECT_EQ(selection.columnsOn(50, 20), std::make_pair(size_t{0}, size_t{3}));
 }
 
 TEST(SelectionStateTests, ColumnsOn_OutsideTheSelection_IsEmpty)
 {
-  const SelectionState s{spanning({.lineOffset = 10, .charIndex = 4}, {.lineOffset = 50, .charIndex = 3})};
-  EXPECT_EQ(s.columnsOn(5, 20).first, s.columnsOn(5, 20).second);
-  EXPECT_EQ(s.columnsOn(60, 20).first, s.columnsOn(60, 20).second);
+  const SelectionState selection{spanning({.lineOffset = 10, .charIndex = 4}, {.lineOffset = 50, .charIndex = 3})};
+  EXPECT_EQ(selection.columnsOn(5, 20).first, selection.columnsOn(5, 20).second);
+  EXPECT_EQ(selection.columnsOn(60, 20).first, selection.columnsOn(60, 20).second);
   EXPECT_EQ(SelectionState{}.columnsOn(10, 20).first, SelectionState{}.columnsOn(10, 20).second);
 }
 
 TEST(SelectionStateTests, ColumnsOn_IsClampedToTheLine)
 {
   // A wrap reflow can shorten a line under a selection made before it.
-  const SelectionState s{spanning({.lineOffset = 10, .charIndex = 15}, {.lineOffset = 10, .charIndex = 30})};
-  EXPECT_EQ(s.columnsOn(10, 8).first, s.columnsOn(10, 8).second);
-  const SelectionState t{spanning({.lineOffset = 10, .charIndex = 2}, {.lineOffset = 10, .charIndex = 30})};
-  EXPECT_EQ(t.columnsOn(10, 8), std::make_pair(size_t{2}, size_t{8}));
+  const SelectionState selection{spanning({.lineOffset = 10, .charIndex = 15}, {.lineOffset = 10, .charIndex = 30})};
+  EXPECT_EQ(selection.columnsOn(10, 8).first, selection.columnsOn(10, 8).second);
+  const SelectionState other{spanning({.lineOffset = 10, .charIndex = 2}, {.lineOffset = 10, .charIndex = 30})};
+  EXPECT_EQ(other.columnsOn(10, 8), std::make_pair(size_t{2}, size_t{8}));
 }

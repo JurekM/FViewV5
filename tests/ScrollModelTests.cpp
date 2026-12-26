@@ -253,11 +253,11 @@ TEST(ScrollModelTests, PageSteps_OneRowDrawn_StillMove)
   (void)down.verticalScroll(VScrollAction::PageDown, 0, 0);
   EXPECT_EQ(down.getRenderInfo().topOffset, 11U * 4);
 
-  ScrollModelT<wchar_t> up{cache};
-  (void)up.restart(200, 40);
-  renderPage(up, 10, 1);
-  (void)up.verticalScroll(VScrollAction::PageUp, 0, 0);
-  EXPECT_EQ(up.getRenderInfo().topOffset, 9U * 4);
+  ScrollModelT<wchar_t> model{cache};
+  (void)model.restart(200, 40);
+  renderPage(model, 10, 1);
+  (void)model.verticalScroll(VScrollAction::PageUp, 0, 0);
+  EXPECT_EQ(model.getRenderInfo().topOffset, 9U * 4);
 }
 
 // A view that already reaches the end of the file has no partial row to keep: PageDown

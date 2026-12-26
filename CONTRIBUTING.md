@@ -36,7 +36,11 @@ on what you change. There is no `.clang-format`: the layout rules below are kept
 - Namespaces `camelCase`. All of `common/` is in `namespace fview`; sub-namespaces
   (`fview::style`, `fview::optionNames`) are for a domain with its own vocabulary, not a bag
   of constants. Before naming one, check that no variable of that name would shadow it.
-- `guiwin32/`, `guilinux/` and `fviewcli/` are executables and stay unnamespaced.
+- `guiwin32/`, `guilinux/` and `fviewcli/` are executables, and their classes stay
+  unnamespaced. An executable may add to `namespace fview` only the platform's half of
+  something `common/` has: `convertToWide()` beside `FormattedBlockT`, `m2w()` beside
+  `TextConvert.h`, the shell registration each platform provides. Free functions of its own
+  go in a namespace of its own, such as `fviewqt`.
 
 **Layout**
 

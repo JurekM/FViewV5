@@ -46,7 +46,7 @@ struct Settings;
                                                               std::string& problem);
 
 /// @brief Copy every surface's colours from @p from into @p to, leaving its type alone.
-void adoptColors(const style::Appearance& from, style::Appearance& to);
+void adoptColors(const style::Appearance& from, style::Appearance& into);
 
 /// @brief Whether two appearances have the same colours, whatever their type.
 [[nodiscard]] bool sameColors(const style::Appearance& one, const style::Appearance& two);

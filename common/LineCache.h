@@ -169,7 +169,7 @@ public:
     friend class LineCacheT;
 
     const BlockMap& _blocks;
-    typename BlockMap::const_iterator _biter;
+    BlockMap::const_iterator _biter;
     size_t _currentLine{0};
   };
 
@@ -210,7 +210,7 @@ public:
   [[nodiscard]] bool hasLines(uint64_t position, size_t lines, bool backward);
 
   // Add formatted block to cache (from StreamingFileSession)
-  void addBlock(BlockPtr block);
+  void addBlock(const BlockPtr& block);
 
   /// @brief Add everything one read returned, in an order that keeps every block
   /// touching the cache as it arrives.
@@ -327,16 +327,16 @@ private:
   static bool overlapsAtFront(const ByteRange& cache, const ByteRange& block);
 
   // Handle case: new block is non-adjacent (clear cache)
-  void handleNonAdjacentBlock(BlockPtr block);
+  void handleNonAdjacentBlock(const BlockPtr& block);
 
   // Handle case: new block overlaps at end (forward scroll with incomplete line)
   void handleOverlapAtEnd(BlockPtr block, ByteRange newBlockRange);
 
   // Handle case: new block overlaps at front (backward scroll)
-  void handleOverlapAtFront(BlockPtr block, ByteRange newBlockRange);
+  void handleOverlapAtFront(const BlockPtr& block, ByteRange newBlockRange);
 
   // Handle case: new block is adjacent or cache is empty (simple add)
-  void handleAdjacentBlock(BlockPtr block);
+  void handleAdjacentBlock(const BlockPtr& block);
 
   // Extend the current batch's range with a block just added.
   void addToBatch(const ByteRange& range);

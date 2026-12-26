@@ -70,7 +70,7 @@ private slots:
   void onFileStop();
   void onFilePageSetup();
   /// GUI-thread dispatch for background-job events (queued; see QtNotifier)
-  void onJobNotified(int event, quint64 a, quint64 b, void* payload);
+  void onJobNotified(int event, quint64 first, quint64 second, void* payload);
   void onGoto();
   void onAutowrapToggled(bool enabled);
   void onZoomSteps(int steps);
@@ -126,7 +126,7 @@ private:
   /// setText only when changed — safe to call from a paint-driven signal
   static void setLabelText(QLabel* label, const QString& text);
 
-  fview::Settings _settings;
+  fview::Settings _settings{};
   ContentView* _contentView{nullptr};
   FindBar* _findBar{nullptr};
   std::string _currentFormatterName{};
@@ -156,7 +156,7 @@ private:
 
   /// Declared before _exportJob so it outlives it: members destruct in reverse,
   /// and ~ExportJob cancels and joins a worker thread that may still notify.
-  QtNotifier _jobNotifier;
+  QtNotifier _jobNotifier{};
   std::unique_ptr<fview::ExportJob> _exportJob{};
 
   /// Page choices for this process: seeded (in the constructor body, from a real

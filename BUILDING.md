@@ -46,7 +46,9 @@ offers the same configurations.
 You need **GCC 15** — check with `g++ --version` — plus CMake, Qt 6 and the libraries. It
 is the only compiler FView is tested with on Linux. `build-essential` (Ubuntu, Debian) and
 `gcc-c++` (Fedora, CentOS, RHEL) install the distribution's GCC; where that is older,
-install GCC 15 from your distribution and configure with `CXX=g++-15` (or its path).
+install GCC 15 from your distribution and configure with `CXX=g++-15` (or its path). On
+CentOS Stream or RHEL a newer GCC comes as a toolset: `sudo dnf install gcc-toolset-16`,
+then `source /opt/rh/gcc-toolset-16/enable` in the shell you build from.
 
 On Ubuntu or Debian:
 
@@ -75,8 +77,9 @@ The executables are `build/linux-release/guilinux/fview` and
 With list (a `.desktop` file under `~/.local/share/applications`); `--unregister` removes
 it.
 
-FView is built and tested with Visual Studio 2026 on Windows and GCC 15.2 on Linux
-(Ubuntu 25.10 and CentOS Stream 10). The continuous-integration build uses the same.
+FView is built and tested with Visual Studio 2026 on Windows and, on Linux, with GCC 16.2
+on Ubuntu 26.10 and on CentOS Stream 10 (gcc-toolset-16). The continuous-integration build
+uses GCC 15.2 on Ubuntu 25.10, so the GCC 15 minimum stays tested.
 
 ## Debug and Release differ on purpose
 

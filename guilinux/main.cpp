@@ -34,7 +34,12 @@
 
 namespace
 {
-QtMessageHandler g_previousQtHandler{nullptr};
+/// The handler Qt had before ours, which ours passes every message on to.
+QtMessageHandler& previousQtHandler()
+{
+  static QtMessageHandler handler{nullptr};
+  return handler;
+}
 
 // Qt's own warnings -- painting, fonts, the platform plugin, CUPS -- go to stderr, which a
 // program started from the desktop does not have: without this they reach no one. Routed
@@ -58,9 +63,9 @@ void logQtMessage(QtMsgType type, const QMessageLogContext& context, const QStri
     // A fatal message aborts as soon as the handler returns.
     spdlog::default_logger()->flush();
   }
-  if (g_previousQtHandler != nullptr)
+  if (previousQtHandler() != nullptr)
   {
-    g_previousQtHandler(type, context, message);
+    previousQtHandler()(type, context, message);
   }
 }
 }  // namespace
@@ -84,7 +89,7 @@ int main(int argc, char* argv[])
   QCoreApplication::setApplicationVersion(QString::fromLatin1(fview::buildVersion()));
 
   fview::openSessionLog(commandLine.logLevel, "fview", commandLine.logFile);
-  g_previousQtHandler = qInstallMessageHandler(logQtMessage);
+  previousQtHandler() = qInstallMessageHandler(logQtMessage);
   SPDLOG_INFO("FView GUI {}", fview::buildDescription());
   // Startup runs once, so it can afford the detail a complaint needs: what machine and
   // desktop (WSLg and a real desktop differ — drop-downs did), how the program was
@@ -141,7 +146,7 @@ int main(int argc, char* argv[])
 
   // The screen the window opened on and every one it moves to: a scale change is what a
   // "blurry" or "everything got bigger" complaint is about. Windows logs WM_DPICHANGED.
-  auto logScreen = [](const char* event, const QScreen* screen)
+  auto logScreen{[](const char* event, const QScreen* screen)
   {
     if (screen != nullptr)
     {
@@ -149,8 +154,8 @@ int main(int argc, char* argv[])
                   screen->name().toStdString(), screen->size().width(), screen->size().height(),
                   screen->devicePixelRatio(), screen->logicalDotsPerInch());
     }
-  };
-  if (QWindow* handle{window.windowHandle()}; handle != nullptr)
+  }};
+  if (const QWindow* handle{window.windowHandle()}; handle != nullptr)
   {
     logScreen("at start", handle->screen());
     QObject::connect(handle, &QWindow::screenChanged, handle,

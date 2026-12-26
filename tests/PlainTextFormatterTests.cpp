@@ -14,27 +14,27 @@ TEST(PlainTextFormatterTests, FormatChunk_LFLineEnding_ParsesCorrectly)
   request.formatType = "text";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 17;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "Line 1\nLine 2\nEnd";
+  std::string data{"Line 1\nLine 2\nEnd"};
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 3);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line 1");
   EXPECT_EQ(line1.information.fileBytes, 7);  // 6 chars + LF
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.text, "Line 2");
 
-  auto line3 = block->getLine(2);
+  auto line3{block->getLine(2)};
   EXPECT_EQ(line3.text, "End");
   EXPECT_TRUE(line3.information.isEndOfFile);
 }
@@ -46,24 +46,24 @@ TEST(PlainTextFormatterTests, FormatChunk_CRLFLineEnding_ParsesCorrectly)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 19;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "Line 1\r\nLine 2\r\nEnd";
+  std::string data{"Line 1\r\nLine 2\r\nEnd"};
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 3);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line 1");
   EXPECT_EQ(line1.information.fileBytes, 8);  // 6 chars + CRLF
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.text, "Line 2");
   EXPECT_EQ(line2.information.fileBytes, 8);
 }
@@ -79,19 +79,19 @@ TEST(PlainTextFormatterTests, FormatChunk_BackwardReadAtFileStart_DoesNotTrimFir
   request.formatType = "text";
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.readBackward = true;
-  std::string data = "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\n";
+  std::string data{"Line 1\nLine 2\nLine 3\nLine 4\nLine 5\n"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_FALSE(blocks.empty());
   ASSERT_FALSE(blocks[0]->lines.empty());
 
-  auto line1 = blocks[0]->getLine(0);
+  auto line1{blocks[0]->getLine(0)};
   EXPECT_EQ(line1.text, "Line 1")
     << "The file's true first line must not be discarded by the backward-read trim heuristic";
   EXPECT_EQ(line1.information.fileOffset, 0U);
@@ -104,20 +104,20 @@ TEST(PlainTextFormatterTests, FormatChunk_CRLineEnding_ParsesCorrectly)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 17;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "Line 1\rLine 2\rEnd";
+  std::string data{"Line 1\rLine 2\rEnd"};
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 3);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line 1");
   EXPECT_EQ(line1.information.fileBytes, 7);  // 6 chars + CR
 }
@@ -129,20 +129,20 @@ TEST(PlainTextFormatterTests, FormatChunk_NotLastChunk_SetsIncompleteFlag)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 15;
   chunk->descriptor.isLastChunk = false;  // Not last chunk
-  std::string data = "Line 1\nLine 2\n";
+  std::string data{"Line 1\nLine 2\n"};
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
 
   // Last line should be marked incomplete if chunk is not last
-  auto lastLine = block->getLine(block->lines.size() - 1);
+  auto lastLine{block->getLine(block->lines.size() - 1)};
   EXPECT_FALSE(lastLine.information.isEndOfFile);
 }
 
@@ -153,24 +153,24 @@ TEST(PlainTextFormatterTests, FormatChunk_PartialLineAtEnd_MarkedIncomplete)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 13;
   chunk->descriptor.isLastChunk = false;
-  std::string data = "Line 1\nPartial";  // No newline at end, continues in next chunk
+  std::string data{"Line 1\nPartial"};   // No newline at end, continues in next chunk
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 2);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line 1");
   EXPECT_FALSE(line1.information.isIncomplete);  // Has newline
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.text, "Partial");
   EXPECT_TRUE(line2.information.isIncomplete);  // No newline, not last chunk - INCOMPLETE
 }
@@ -182,24 +182,24 @@ TEST(PlainTextFormatterTests, FormatChunk_LastLineNoNewline_NotIncomplete)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 15;
   chunk->descriptor.isLastChunk = true;  // Last chunk in file
-  std::string data = "Line 1\nLast line";  // No newline at end
+  std::string data{"Line 1\nLast line"};   // No newline at end
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 2);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line 1");
   EXPECT_FALSE(line1.information.isIncomplete);  // Has newline
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.text, "Last line");
   EXPECT_FALSE(line2.information.isIncomplete);  // No newline but is EOF - NOT incomplete
   EXPECT_TRUE(line2.information.isEndOfFile);    // Should be marked as EOF
@@ -212,21 +212,21 @@ TEST(PlainTextFormatterTests, FormatChunk_ValidUTF8_PreservedCorrectly)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
   // UTF-8: "Hello" + Greek alpha + newline
-  std::string data = "Hello\xCE\xB1\n";
+  std::string data{"Hello\xCE\xB1\n"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_GE(block->lines.size(), 1);
 
-  auto line = block->getLine(0);
+  auto line{block->getLine(0)};
   // Should contain the UTF-8 character
   EXPECT_EQ(line.text.size(), 7);  // "Hello" + 2-byte UTF-8
 }
@@ -238,19 +238,19 @@ TEST(PlainTextFormatterTests, FormatChunk_InvalidUTF8_ReplacedWithDot)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
   // Invalid UTF-8 sequence
-  std::string data = "Test\xFF\xFF\n";
+  std::string data{"Test\xFF\xFF\n"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
 
   // Invalid bytes should be replaced with '.'
   EXPECT_TRUE(line.text.find('.') != std::string_view::npos);
@@ -263,18 +263,18 @@ TEST(PlainTextFormatterTests, FormatChunk_EmptyData_CreatesEmptyLine)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.byteCount = 0;
   chunk->descriptor.isLastChunk = true;
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);
 
-  auto line = block->getLine(0);
+  auto line{block->getLine(0)};
   EXPECT_EQ(line.text.size(), 0);
 }
 
@@ -285,13 +285,13 @@ TEST(PlainTextFormatterTests, FormatChunk_NullChunk_ReturnsErrorBlock)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto blocks = formatter.format(nullptr);
+  auto blocks{formatter.format(nullptr)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);
 
-  auto line = block->getLine(0);
+  auto line{block->getLine(0)};
   EXPECT_TRUE(line.information.isErrorMessage);
 }
 
@@ -302,15 +302,15 @@ TEST(PlainTextFormatterTests, FormatChunk_ErrorChunk_ReturnsErrorBlock)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.isError = true;
   chunk->descriptor.errorMessage = "Read failed";
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
 
   EXPECT_TRUE(line.information.isErrorMessage);
   EXPECT_TRUE(line.text.find("Read failed") != std::string_view::npos);
@@ -323,21 +323,21 @@ TEST(PlainTextFormatterTests, FormatChunk_FileOffsetTracking_Correct)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 100;  // Start at offset 100
   chunk->descriptor.byteCount = 14;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "Line 1\nLine 2";
+  std::string data{"Line 1\nLine 2"};
   chunk->data.assign(data.begin(), data.end());
 
   auto blocks{formatter.format(chunk)};
   ASSERT_EQ(blocks.size(), 1);
 
   auto& block{blocks[0]};
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.information.fileOffset, 100);
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.information.fileOffset, 107);  // 100 + 7 bytes (Line 1\n)
 }
 
@@ -348,17 +348,17 @@ TEST(PlainTextFormatterTests, FormatChunk_NonPrintableASCII_ReplacedWithDot)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "Test\x01\x02\x03\n";  // Control characters
+  std::string data{"Test\x01\x02\x03\n"};   // Control characters
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
-  const auto& block = blocks[0];
-  auto line = block->getLine(0);
+  const auto& block{blocks[0]};
+  auto line{block->getLine(0)};
 
   // Control characters should be replaced
   EXPECT_TRUE(line.text.find('.') != std::string_view::npos);
@@ -378,23 +378,23 @@ TEST(PlainTextFormatterTests, FormatChunk_AutowrapEnabled_WrapsAtWidth)
   options[AUTOWIDTH] = "10";
   formatter.setOptions(options);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "This is a very long line that should wrap";
+  std::string data{"This is a very long line that should wrap"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
 
   // Should be wrapped into multiple lines
   ASSERT_GT(block->lines.size(), 1);
 
   // Check first line
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "This is a ");
   EXPECT_EQ(line1.information.fileBytes, 10);
 
@@ -419,7 +419,7 @@ TEST(PlainTextFormatterTests, FormatChunk_AutowrapWidthZero_DoesNotWrap)
   options[AUTOWIDTH] = "0";
   formatter.setOptions(options);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
   const std::string data{"This is a very long line that should not wrap"};
@@ -445,18 +445,18 @@ TEST(PlainTextFormatterTests, FormatChunk_AutowrapUTF8_CountsCharactersNotBytes)
   options[AUTOWIDTH] = "8";
   formatter.setOptions(options);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
   // Greek alpha (2 bytes) should count as 1 character
-  std::string data = "Hello\xCE\xB1\xCE\xB2\xCE\xB3";  // Hello + 3 Greek letters = 8 chars
+  std::string data{"Hello\xCE\xB1\xCE\xB2\xCE\xB3"};   // Hello + 3 Greek letters = 8 chars
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  auto block = blocks[0];
+  auto block{blocks[0]};
 
   // Should NOT wrap because we have exactly 8 characters
   ASSERT_EQ(block->lines.size(), 1);
@@ -489,21 +489,21 @@ TEST(PlainTextFormatterTests, FormatChunk_AutowrapWithNewlines_RespectsNaturalEn
   options[AUTOWIDTH] = "10";
   formatter.setOptions(options);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
   // Line with 8 chars + newline should not wrap
-  std::string data = "Short\nVery long line that wraps";
+  std::string data{"Short\nVery long line that wraps"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
 
   // First line: "Short" with newline - should NOT be wrapped
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Short");
   EXPECT_FALSE(block->lines[0].isWrapped);
 
@@ -526,27 +526,27 @@ TEST(PlainTextFormatterTests, FormatChunk_AutowrapFileOffsets_TrackedCorrectly)
   options[AUTOWIDTH] = "5";
   formatter.setOptions(options);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 100;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "1234567890";  // 10 chars, should wrap into 2 lines
+  std::string data{"1234567890"};   // 10 chars, should wrap into 2 lines
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 2);
 
   // First wrapped line
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.information.fileOffset, 100);
   EXPECT_EQ(line1.information.fileBytes, 5);
   EXPECT_TRUE(block->lines[0].isWrapped);
 
   // Second wrapped line
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.information.fileOffset, 105);
   EXPECT_EQ(line2.information.fileBytes, 5);
   EXPECT_FALSE(block->lines[1].isWrapped);
@@ -565,26 +565,26 @@ TEST(PlainTextFormatterTests, FormatChunk_StandardWrapOption_WorksCorrectly)
   options["width:int"] = "6";
   formatter.setOptions(options);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "HelloWorld";  // 10 chars
+  std::string data{"HelloWorld"};   // 10 chars
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
 
   // Should wrap into 2 lines (6 chars + 4 chars)
   ASSERT_EQ(block->lines.size(), 2);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "HelloW");
   EXPECT_TRUE(block->lines[0].isWrapped);
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.text, "orld");
   EXPECT_FALSE(block->lines[1].isWrapped);
 }
@@ -600,28 +600,28 @@ TEST(PlainTextFormatterTests, FormatChunk_LFCRLineEnding_TwoSeparateLines)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "Line1\n\rLine2";
+  std::string data{"Line1\n\rLine2"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 3);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line1");
   EXPECT_EQ(line1.information.fileBytes, 6);  // "Line1\n"
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.text, "");  // Empty line from CR
   EXPECT_EQ(line2.information.fileBytes, 1);  // Just CR
 
-  auto line3 = block->getLine(2);
+  auto line3{block->getLine(2)};
   EXPECT_EQ(line3.text, "Line2");
 }
 
@@ -632,20 +632,20 @@ TEST(PlainTextFormatterTests, FormatChunk_CRAtChunkBoundary_HandledCorrectly)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = false;
-  std::string data = "Line1\r";
+  std::string data{"Line1\r"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line1");
   EXPECT_EQ(line1.information.fileBytes, 6);  // "Line1\r"
   EXPECT_FALSE(line1.information.isIncomplete);
@@ -658,20 +658,20 @@ TEST(PlainTextFormatterTests, FormatChunk_LFAtChunkBoundary_HandledCorrectly)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = false;
-  std::string data = "Line1\n";
+  std::string data{"Line1\n"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line1");
   EXPECT_EQ(line1.information.fileBytes, 6);  // "Line1\n"
   EXPECT_FALSE(line1.information.isIncomplete);
@@ -684,20 +684,20 @@ TEST(PlainTextFormatterTests, FormatChunk_CRLFAtChunkBoundary_HandledCorrectly)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = false;
-  std::string data = "Line1\r\n";
+  std::string data{"Line1\r\n"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 1);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line1");
   EXPECT_EQ(line1.information.fileBytes, 7);  // "Line1\r\n"
   EXPECT_FALSE(line1.information.isIncomplete);
@@ -718,24 +718,24 @@ TEST(PlainTextFormatterTests, BufferBoundary_4CharsExactFit)
   // Configure to have very small buffer
   formatter.configureSizes(10, 5, 1024);  // 10 byte buffer, room for "1234" + null
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "AB1234";  // "AB" will fill first, then "1234" should fit
+  std::string data{"AB1234"};   // "AB" will fill first, then "1234" should fit
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_GE(blocks.size(), 1);
 
   // Should successfully process all data
-  bool foundAll = false;
+  bool foundAll{false};
   for (const auto& block : blocks)
   {
-    for (size_t i = 0; i < block->lines.size(); ++i)
+    for (size_t i{0}; i < block->lines.size(); ++i)
     {
-      auto line = block->getLine(i);
+      auto line{block->getLine(i)};
       if (line.text.find("1234") != std::string_view::npos)
       {
         foundAll = true;
@@ -755,24 +755,24 @@ TEST(PlainTextFormatterTests, BufferBoundary_4CharsPlus_CR_Fits)
   // Configure to have small buffer
   formatter.configureSizes(12, 5, 1024);  // Buffer for "1234\r" + null
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "1234\r";
+  std::string data{"1234\r"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_GE(blocks.size(), 1);
 
   // Should successfully process "1234" on its own line
-  bool found1234 = false;
+  bool found1234{false};
   for (const auto& block : blocks)
   {
-    for (size_t i = 0; i < block->lines.size(); ++i)
+    for (size_t i{0}; i < block->lines.size(); ++i)
     {
-      auto line = block->getLine(i);
+      auto line{block->getLine(i)};
       if (line.text == "1234")
       {
         found1234 = true;
@@ -792,23 +792,23 @@ TEST(PlainTextFormatterTests, BufferBoundary_4CharsPlus_LF_Fits)
 
   formatter.configureSizes(12, 5, 1024);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "1234\n";
+  std::string data{"1234\n"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_GE(blocks.size(), 1);
 
-  bool found1234 = false;
+  bool found1234{false};
   for (const auto& block : blocks)
   {
-    for (size_t i = 0; i < block->lines.size(); ++i)
+    for (size_t i{0}; i < block->lines.size(); ++i)
     {
-      auto line = block->getLine(i);
+      auto line{block->getLine(i)};
       if (line.text == "1234")
       {
         found1234 = true;
@@ -828,23 +828,23 @@ TEST(PlainTextFormatterTests, BufferBoundary_4CharsPlus_CRLF_Fits)
 
   formatter.configureSizes(13, 5, 1024);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "1234\r\n";
+  std::string data{"1234\r\n"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_GE(blocks.size(), 1);
 
-  bool found1234 = false;
+  bool found1234{false};
   for (const auto& block : blocks)
   {
-    for (size_t i = 0; i < block->lines.size(); ++i)
+    for (size_t i{0}; i < block->lines.size(); ++i)
     {
-      auto line = block->getLine(i);
+      auto line{block->getLine(i)};
       if (line.text == "1234")
       {
         found1234 = true;
@@ -866,19 +866,19 @@ TEST(PlainTextFormatterTests, BufferBoundary_4CharsPlus_LFCR_TwoLines)
   // Small buffer that can hold "1234" but forces LFCR to split
   formatter.configureSizes(20, 10, 1024);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "1234\n\rNext";
+  std::string data{"1234\n\rNext"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_GE(blocks.size(), 1);
 
   // Should have at least 3 lines: "1234", empty from CR, "Next"
-  size_t totalLines = 0;
+  size_t totalLines{0};
   for (const auto& block : blocks)
   {
     totalLines += block->lines.size();
@@ -886,7 +886,7 @@ TEST(PlainTextFormatterTests, BufferBoundary_4CharsPlus_LFCR_TwoLines)
   EXPECT_GE(totalLines, 3);
 
   // Verify first line is "1234"
-  auto line1 = blocks[0]->getLine(0);
+  auto line1{blocks[0]->getLine(0)};
   EXPECT_EQ(line1.text, "1234");
   EXPECT_EQ(line1.information.fileBytes, 5);  // "1234\n"
 }
@@ -898,17 +898,17 @@ TEST(PlainTextFormatterTests, FormatChunk_MixedLineEndings_AllHandledCorrectly)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "LF\nCR\rCRLF\r\nLFCR\n\rEnd";
+  std::string data{"LF\nCR\rCRLF\r\nLFCR\n\rEnd"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
 
   // Should have: "LF", "CR", "CRLF", "LFCR", "", "End" = 6 lines
   ASSERT_EQ(block->lines.size(), 6);
@@ -938,24 +938,24 @@ TEST(PlainTextFormatterTests, FormatChunk_CR_FollowedByNonLF_TwoLines)
   const ProcessingRequest request;
   formatter.initialize(request);
 
-  auto chunk = std::make_shared<Chunk>();
+  auto chunk{std::make_shared<Chunk>()};
   chunk->descriptor.fileOffset = 0;
   chunk->descriptor.isLastChunk = true;
-  std::string data = "Line1\rALine2";
+  std::string data{"Line1\rALine2"};
   chunk->descriptor.byteCount = data.size();
   chunk->data.assign(data.begin(), data.end());
 
-  auto blocks = formatter.format(chunk);
+  auto blocks{formatter.format(chunk)};
 
   ASSERT_EQ(blocks.size(), 1);
-  const auto& block = blocks[0];
+  const auto& block{blocks[0]};
   ASSERT_EQ(block->lines.size(), 2);
 
-  auto line1 = block->getLine(0);
+  auto line1{block->getLine(0)};
   EXPECT_EQ(line1.text, "Line1");
   EXPECT_EQ(line1.information.fileBytes, 6);  // "Line1\r"
 
-  auto line2 = block->getLine(1);
+  auto line2{block->getLine(1)};
   EXPECT_EQ(line2.text, "ALine2");
 }
 
@@ -967,7 +967,7 @@ namespace
 {
 std::shared_ptr<fview::Chunk> makeTabChunk(const std::string& data)
 {
-  auto chunk = std::make_shared<fview::Chunk>();
+  auto chunk{std::make_shared<fview::Chunk>()};
   chunk->descriptor.fileOffset  = 0;
   chunk->descriptor.isLastChunk = true;
   chunk->descriptor.byteCount   = data.size();
@@ -984,7 +984,7 @@ TEST(PlainTextFormatterTests, Tab_BasicExpansion)
   formatter.initialize(request);
   formatter.setOptions({{"tab-width:int", "4"}});
 
-  auto blocks = formatter.format(makeTabChunk("A\tB\n"));
+  auto blocks{formatter.format(makeTabChunk("A\tB\n"))};
 
   ASSERT_EQ(blocks[0]->lines.size(), 1U);
   EXPECT_EQ(blocks[0]->getLine(0).text, "A   B");
@@ -998,7 +998,7 @@ TEST(PlainTextFormatterTests, Tab_AtColumnZero)
   formatter.initialize(request);
   formatter.setOptions({{"tab-width:int", "4"}});
 
-  auto blocks = formatter.format(makeTabChunk("\tA\n"));
+  auto blocks{formatter.format(makeTabChunk("\tA\n"))};
 
   ASSERT_EQ(blocks[0]->lines.size(), 1U);
   EXPECT_EQ(blocks[0]->getLine(0).text, "    A");
@@ -1012,7 +1012,7 @@ TEST(PlainTextFormatterTests, Tab_AlreadyOnTabStop)
   formatter.initialize(request);
   formatter.setOptions({{"tab-width:int", "4"}});
 
-  auto blocks = formatter.format(makeTabChunk("ABCD\tE\n"));
+  auto blocks{formatter.format(makeTabChunk("ABCD\tE\n"))};
 
   ASSERT_EQ(blocks[0]->lines.size(), 1U);
   EXPECT_EQ(blocks[0]->getLine(0).text, "ABCD    E");
@@ -1026,7 +1026,7 @@ TEST(PlainTextFormatterTests, Tab_MultipleConsecutive)
   formatter.initialize(request);
   formatter.setOptions({{"tab-width:int", "4"}});
 
-  auto blocks = formatter.format(makeTabChunk("\t\t\n"));
+  auto blocks{formatter.format(makeTabChunk("\t\t\n"))};
 
   ASSERT_EQ(blocks[0]->lines.size(), 1U);
   EXPECT_EQ(blocks[0]->getLine(0).text, "        ");
@@ -1040,7 +1040,7 @@ TEST(PlainTextFormatterTests, Tab_Width8)
   formatter.initialize(request);
   formatter.setOptions({{"tab-width:int", "8"}});
 
-  auto blocks = formatter.format(makeTabChunk("AB\tC\n"));
+  auto blocks{formatter.format(makeTabChunk("AB\tC\n"))};
 
   ASSERT_EQ(blocks[0]->lines.size(), 1U);
   EXPECT_EQ(blocks[0]->getLine(0).text, "AB      C");
@@ -1056,7 +1056,7 @@ TEST(PlainTextFormatterTests, Tab_WrapBeforeTab)
   formatter.initialize(request);
   formatter.setOptions({{"tab-width:int", "4"}, {"wrap:bool", "true"}, {"width:int", "8"}});
 
-  auto blocks = formatter.format(makeTabChunk("ABCD\tEFGH\n"));
+  auto blocks{formatter.format(makeTabChunk("ABCD\tEFGH\n"))};
 
   ASSERT_EQ(blocks[0]->lines.size(), 2U);
   EXPECT_EQ(blocks[0]->getLine(0).text, "ABCD");
@@ -1073,7 +1073,7 @@ TEST(PlainTextFormatterTests, Tab_WidthZero_RenderedAsUnprintable)
   formatter.setOptions({{"tab-width:int", "0"}});
   EXPECT_EQ(formatter.getOptions().at("tab-width:int"), "0");
 
-  auto blocks = formatter.format(makeTabChunk("A\tB\n"));
+  auto blocks{formatter.format(makeTabChunk("A\tB\n"))};
 
   ASSERT_EQ(blocks[0]->lines.size(), 1U);
   EXPECT_EQ(blocks[0]->getLine(0).text, "A.B");
@@ -1088,7 +1088,7 @@ TEST(PlainTextFormatterTests, Tab_WidthOne_EachTabBecomesOneSpace)
   formatter.initialize(request);
   formatter.setOptions({{"tab-width:int", "1"}});
 
-  auto blocks = formatter.format(makeTabChunk("A\tBC\tD\n"));
+  auto blocks{formatter.format(makeTabChunk("A\tBC\tD\n"))};
 
   ASSERT_EQ(blocks[0]->lines.size(), 1U);
   EXPECT_EQ(blocks[0]->getLine(0).text, "A BC D");

@@ -31,7 +31,12 @@ Checks: >
   -cppcoreguidelines-pro-bounds-constant-array-index,
   -readability-math-missing-parentheses,
   -performance-enum-size,
-  -cert-err58-cpp
+  -cert-err58-cpp,
+  -bugprone-throwing-static-initialization,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -readability-trailing-comma,
+  -portability-avoid-pragma-once
 
 # Three checks disabled as taste or context the tool cannot see:
 #
@@ -44,8 +49,9 @@ Checks: >
 #   padding-sized savings on objects that are never arrayed.
 #
 #   cert-err58-cpp warns that a namespace-scope object's constructor may throw before
-#   main(). True, and irrelevant for the test-file string constants that trigger it --
-#   a throw there kills the test binary at startup, loudly, which is the correct outcome.
+#   main(). True, and irrelevant for the string constants and name tables that trigger
+#   it: the only throw there is std::bad_alloc, which ends the program at startup,
+#   loudly, and that is the correct outcome.
 #
 # cppcoreguidelines-pro-bounds-constant-array-index is unsatisfiable here, not merely
 # noisy. Its rule is literally "do not use array subscript when the index is not an
@@ -61,6 +67,25 @@ Checks: >
 # enum-derived subscript goes through elementIndex(), which asserts in debug and clamps
 # in release. The remaining subscripts are loop counters and masked nibbles with no cast
 # to abuse.
+
+# Five more, each from a newer LLVM than the rules above were written against:
+#
+#   bugprone-throwing-static-initialization is cert-err58-cpp's new name, disabled above
+#   for the reason given there.
+#
+#   cppcoreguidelines-non-private-member-variables-in-classes is an alias of
+#   misc-non-private-member-variables-in-classes, disabled above. Disabling a check does
+#   not disable its aliases, so it came back under this name.
+#
+#   cppcoreguidelines-pro-bounds-avoid-unchecked-container-access flags every operator[]
+#   on a container, the same rule as pro-bounds-constant-array-index below, extended from
+#   arrays to std::vector and std::string_view, and unsatisfiable for the same reason.
+#
+#   readability-trailing-comma asks for a comma after the last element of every
+#   multi-line initializer list. Taste, and not this codebase's.
+#
+#   portability-avoid-pragma-once wants include guards. Every compiler FView is built
+#   with supports #pragma once, and every header uses it.
 
 # readability-redundant-member-init is disabled deliberately, not for convenience.
 # This project's rule is: every member carries an initializer, always -- including the
@@ -85,6 +110,11 @@ CheckOptions:
   # ('if (charMax)' means "is this count nonzero", and should say so).
   - key: readability-implicit-bool-conversion.AllowPointerConditions
     value: 'true'
+  # A failed allocation ends the program wherever it happens; nothing in FView could recover
+  # from one. Counting it, the check reports every move or copy of a std::map or std::vector
+  # in MSVC's library, which may allocate, as an exception escaping a move or destructor.
+  - key: bugprone-exception-escape.IgnoredExceptions
+    value: 'bad_alloc,bad_array_new_length'
   - key: readability-identifier-naming.NamespaceCase
     value: camelBack
   - key: readability-identifier-naming.ClassCase
@@ -139,6 +169,16 @@ CheckOptions:
     value: UPPER_CASE
   - key: readability-identifier-naming.TemplateParameterCase
     value: CamelCase
+  # Short names that say what they are to anyone who reads C++ or Win32: coordinates,
+  # the message parameters, the API's own structure names (PAINTSTRUCT ps, HRESULT hr,
+  # SCROLLINFO si, HDC dc ...), and two-letter unit constants (KB, MB). Every other
+  # name of one or two letters is a finding -- 'rc' is not on the list because it reads
+  # as a return code, a rectangle or a remote call. Loop counters keep the check's
+  # default (i, j, k).
+  - key: readability-identifier-length.IgnoredVariableNames
+    value: '^(x|y|z|wp|lp|ps|lf|cf|hr|si|dc|sz|cc|cr|nm|pd|st|tm|wc|it|id|ok|ec|ms|px|pt|ch|sv|cb|hi|lo|[A-Z]{2})$'
+  - key: readability-identifier-length.IgnoredParameterNames
+    value: '^(x|y|z|wp|lp|ps|lf|cf|hr|si|dc|sz|cc|cr|nm|pd|st|tm|wc|it|id|ok|ec|ms|px|pt|ch|sv|cb|hi|lo|[A-Z]{2})$'
   - key: readability-braces-around-statements.ShortStatementLines
     value: '0'
   - key: readability-function-cognitive-complexity.Threshold

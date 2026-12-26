@@ -155,7 +155,7 @@ void PrintPreview::paintEvent(QPaintEvent* event)
   for (int index{0}; index < linesToDraw; ++index)
   {
     const fview::SampleLine& sample{document.lines[static_cast<size_t>(index)]};
-    const fview::FormattedLine line{printInformation(sample), sample.text};
+    const fview::FormattedLine line{.information = printInformation(sample), .text = sample.text};
     engine.paintBodyLine(painter, line, index, sample.isBookmarked);
   }
 

@@ -64,8 +64,9 @@ namespace
   {
     if (highlight.lineOffset == lineOffset && 0 < highlight.wcharLength)
     {
-      spans.push_back(fview::style::MatchSpan{highlight.wcharStart, highlight.wcharLength,
-                                              highlight.isActive});
+      spans.push_back(fview::style::MatchSpan{.start = highlight.wcharStart,
+                                              .length = highlight.wcharLength,
+                                              .isActive = highlight.isActive});
     }
   }
   return spans;
@@ -124,11 +125,11 @@ float VirtualScrollView::titleBandHeight(float lineHeight) const
 {
   if (!_showTitles || _titles.empty())
   {
-    return 0.0f;
+    return 0.0F;
   }
   // A separator rule beneath the band, so pinned lines read as pinned rather than as the
   // first lines of the file. One pixel, matching the gutter's own separator.
-  return static_cast<float>(_titles.size()) * lineHeight + 1.0f;
+  return static_cast<float>(_titles.size()) * lineHeight + 1.0F;
 }
 
 void VirtualScrollView::renderTitleBand(ID2D1RenderTarget& renderTarget,
@@ -136,7 +137,7 @@ void VirtualScrollView::renderTitleBand(ID2D1RenderTarget& renderTarget,
                                         const ViewportGeometry& geom, float topMargin) const
 {
   const float height{titleBandHeight(geom.lineHeight)};
-  if (height <= 0.0f)
+  if (height <= 0.0F)
   {
     return;
   }
@@ -160,7 +161,7 @@ void VirtualScrollView::renderTitleBand(ID2D1RenderTarget& renderTarget,
     fview::style::compose(style.getSurface(), titleStates)};
 
   renderTarget.FillRectangle(
-    D2D1::RectF(0.0f, topMargin, geom.viewportWidth, topMargin + height), title.background);
+    D2D1::RectF(0.0F, topMargin, geom.viewportWidth, topMargin + height), title.background);
 
   float yPos{topMargin};
   for (const std::wstring& titleText : _titles)
@@ -174,8 +175,8 @@ void VirtualScrollView::renderTitleBand(ID2D1RenderTarget& renderTarget,
   }
 
   const DisplayStyle::BrushPair gutter{style.brushesFor(DisplayStyle::Area::Gutter)};
-  renderTarget.DrawLine(D2D1::Point2F(0.0f, yPos),
-                        D2D1::Point2F(geom.viewportWidth, yPos), gutter.foreground, 1.0f);
+  renderTarget.DrawLine(D2D1::Point2F(0.0F, yPos),
+                        D2D1::Point2F(geom.viewportWidth, yPos), gutter.foreground, 1.0F);
 }
 
 // Render visible lines
@@ -196,8 +197,8 @@ VirtualScrollView::render(ID2D1RenderTarget& renderTarget,
   // Update visible line count from style metrics, allow for partial lines
   {
     float lineHeight{style.getLineHeight()};
-    lineHeight = 0 < lineHeight ? lineHeight : 10.0f;
-    float viewportHeight{0.0f < _viewportHeight ? _viewportHeight : 0.0f};
+    lineHeight = 0 < lineHeight ? lineHeight : 10.0F;
+    const float viewportHeight{0.0F < _viewportHeight ? _viewportHeight : 0.0F};
     // Attention: This code depends on linesVisible being exact.
     //            If this is overestimated we will enter an endless WM_PAINT loop here.
     // The walk below starts at geom.topMargin, so the margin comes out of the budget —
@@ -216,22 +217,22 @@ VirtualScrollView::render(ID2D1RenderTarget& renderTarget,
   if (layout.showGutter)
   {
     float charWidth{style.getCharWidth()};
-    charWidth = 0 < charWidth ? charWidth : 8.0f;
+    charWidth = 0 < charWidth ? charWidth : 8.0F;
     // Gutter displays 10 hex digits (e.g., "000000ABCD" for 64-bit offsets)
     // Add GUTTER_MARGIN_DIP on left and right sides
-    info.offsetGutterWidth = charWidth * 10.0f + GUTTER_MARGIN_DIP * 2.0f;
+    info.offsetGutterWidth = charWidth * 10.0F + GUTTER_MARGIN_DIP * 2.0F;
   }
   else
   {
-    info.offsetGutterWidth = 0.0f;
+    info.offsetGutterWidth = 0.0F;
   }
 
   // Calculate visible columns for horizontal scrolling
   {
     float charWidth{style.getCharWidth()};
-    charWidth = 0 < charWidth ? charWidth : 8.0f;
+    charWidth = 0 < charWidth ? charWidth : 8.0F;
     // Text area: from (gutter + 2px margin) to viewport edge
-    float textAreaWidth{_viewportWidth - info.offsetGutterWidth - TEXT_MARGIN_DIP};
+    const float textAreaWidth{_viewportWidth - info.offsetGutterWidth - TEXT_MARGIN_DIP};
     info.visibleColumns = 0 < textAreaWidth ? static_cast<size_t>(textAreaWidth / charWidth) : 80;
   }
 
@@ -244,20 +245,20 @@ VirtualScrollView::render(ID2D1RenderTarget& renderTarget,
   // Draw offset gutter background and separator (only if gutter is shown)
   if (layout.showGutter)
   {
-    D2D1_RECT_F gutterRect = D2D1::RectF(
-      0.0f,
-      0.0f,
+    const D2D1_RECT_F gutterRect{D2D1::RectF(
+      0.0F,
+      0.0F,
       info.offsetGutterWidth,
-      _viewportHeight);
+      _viewportHeight)};
     const DisplayStyle::BrushPair gutter{style.brushesFor(DisplayStyle::Area::Gutter)};
     renderTarget.FillRectangle(gutterRect, gutter.background);
 
     // Draw gutter separator line
     renderTarget.DrawLine(
-      D2D1::Point2F(info.offsetGutterWidth, 0.0f),
+      D2D1::Point2F(info.offsetGutterWidth, 0.0F),
       D2D1::Point2F(info.offsetGutterWidth, _viewportHeight),
       gutter.foreground,
-      1.0f);
+      1.0F);
   }
 
   // Initialize rendering state
@@ -266,15 +267,15 @@ VirtualScrollView::render(ID2D1RenderTarget& renderTarget,
 
   // Build viewport geometry shared by both rendering passes
   float geomCharWidth{style.getCharWidth()};
-  geomCharWidth = 0 < geomCharWidth ? geomCharWidth : 8.0f;
+  geomCharWidth = 0 < geomCharWidth ? geomCharWidth : 8.0F;
   ViewportGeometry geom;
   geom.lineHeight = style.getLineHeight();
   geom.charWidth = geomCharWidth;
   geom.yMax = _viewportHeight;
-  geom.textClipLeft = layout.showGutter ? info.offsetGutterWidth + 1.0f : 0.0f;
+  geom.textClipLeft = layout.showGutter ? info.offsetGutterWidth + 1.0F : 0.0F;
   geom.textClipRect = D2D1::RectF(
     geom.textClipLeft,
-    0.0f,
+    0.0F,
     _viewportWidth,
     _viewportHeight);
   geom.viewportWidth = _viewportWidth;
@@ -288,7 +289,7 @@ VirtualScrollView::render(ID2D1RenderTarget& renderTarget,
 
   // The visible lines, selection included: it is composed with every other state, so there
   // is no second pass painting over them.
-  fview::LineInformation lastLine{renderLines(renderTarget, style, geom, bookmarks, highlights, selection)};
+  const fview::LineInformation lastLine{renderLines(renderTarget, style, geom, bookmarks, highlights, selection)};
   _model.setEndOfFileInWindow(lastLine.isEndOfFile);
 
   if (info.nextOffset == 0 && info.totalSize != 0)
@@ -299,11 +300,11 @@ VirtualScrollView::render(ID2D1RenderTarget& renderTarget,
                 info.nextOffset, info.linesVisible, info.linesRendered, crange.start, crange.next);
 
     // Draw "Loading..." message
-    D2D1_RECT_F textRect = D2D1::RectF(
+    const D2D1_RECT_F textRect{D2D1::RectF(
       info.offsetGutterWidth + TEXT_MARGIN_DIP,  // 2px margin after gutter
       info.topMargin,
       _viewportWidth,
-      _viewportHeight);
+      _viewportHeight)};
 
     const wchar_t* msg{L"Loading..."};
     renderTarget.DrawText(
@@ -339,7 +340,7 @@ fview::LineInformation VirtualScrollView::renderLines(ID2D1RenderTarget& renderT
   fview::LineInformation lastLine{};
   lastLine.fileOffset = MAX_FILE_OFFSET;
 
-  bool wantEnd{info.totalSize <= info.topOffset};
+  const bool wantEnd{info.totalSize <= info.topOffset};
   auto lastByte{info.totalSize ? info.totalSize - 1 : 0};
   auto wantOffset{wantEnd ? lastByte : info.topOffset};
   auto it{_lineCache.find(wantEnd ? wantOffset : info.topOffset)};
@@ -375,7 +376,7 @@ fview::LineInformation VirtualScrollView::renderLines(ID2D1RenderTarget& renderT
     ++info.linesRendered;
 
     // Track longest line seen for horizontal scrollbar (never decreases)
-    size_t lineLength{line.text.length()};
+    const size_t lineLength{line.text.length()};
     if (info.maxSeenLineLength < lineLength)
     {
       info.maxSeenLineLength = lineLength;
@@ -387,13 +388,13 @@ fview::LineInformation VirtualScrollView::renderLines(ID2D1RenderTarget& renderT
       std::wstringstream offsetText;
       offsetText << std::hex << std::uppercase << std::setw(10) << std::setfill(L'0')
         << line.information.fileOffset;
-      std::wstring offsetStr = offsetText.str();
+      const std::wstring offsetStr{offsetText.str()};
 
-      D2D1_RECT_F offsetRect = D2D1::RectF(
+      const D2D1_RECT_F offsetRect{D2D1::RectF(
         GUTTER_MARGIN_DIP,
         yPos,
         info.offsetGutterWidth - GUTTER_MARGIN_DIP,
-        yPos + geom.lineHeight);
+        yPos + geom.lineHeight)};
 
       renderTarget.DrawText(
         offsetStr.c_str(),
@@ -405,9 +406,9 @@ fview::LineInformation VirtualScrollView::renderLines(ID2D1RenderTarget& renderT
     }
 
     // Draw line content with horizontal scroll offset (clipped to text area)
-    bool isBookmarked{bookmarks.isBookmarked(line.information.fileOffset,
+    const bool isBookmarked{bookmarks.isBookmarked(line.information.fileOffset,
                                              line.information.nextOffset())};
-    bool isCurrentLine{line.information.fileOffset == currentLineOffset};
+    const bool isCurrentLine{line.information.fileOffset == currentLineOffset};
 
     const fview::style::StateSet states{
       lineStates(line.information, isBookmarked, isCurrentLine)};
@@ -416,7 +417,7 @@ fview::LineInformation VirtualScrollView::renderLines(ID2D1RenderTarget& renderT
     // characters it covers, and an empty line yields no runs at all, yet a bookmarked
     // or current line must still tint the whole row.
     {
-      D2D1_RECT_F bgRect{D2D1::RectF(geom.textClipLeft, yPos, geom.viewportWidth, yPos + geom.lineHeight)};
+      const D2D1_RECT_F bgRect{D2D1::RectF(geom.textClipLeft, yPos, geom.viewportWidth, yPos + geom.lineHeight)};
       renderTarget.FillRectangle(bgRect, style.brushesFor(states).background);
     }
 
@@ -440,11 +441,11 @@ fview::LineInformation VirtualScrollView::renderLines(ID2D1RenderTarget& renderT
 
       if (runLeft < drawRight)
       {
-        D2D1_RECT_F runRect{D2D1::RectF(runLeft, yPos, drawRight, yPos + geom.lineHeight)};
+        const D2D1_RECT_F runRect{D2D1::RectF(runLeft, yPos, drawRight, yPos + geom.lineHeight)};
         renderTarget.FillRectangle(runRect, brushes.background);
       }
 
-      D2D1_RECT_F textRect{D2D1::RectF(runLeft, yPos, geom.viewportWidth, yPos + geom.lineHeight)};
+      const D2D1_RECT_F textRect{D2D1::RectF(runLeft, yPos, geom.viewportWidth, yPos + geom.lineHeight)};
       renderTarget.DrawText(
         line.text.data() + run.start,
         static_cast<UINT32>(run.length),
@@ -463,7 +464,7 @@ fview::LineInformation VirtualScrollView::renderLines(ID2D1RenderTarget& renderT
   // (background shifted towards grey) so the empty area is visually distinct.
   if (yPos < geom.yMax)
   {
-    D2D1_RECT_F eofRect{D2D1::RectF(0.0f, yPos, geom.viewportWidth, geom.yMax)};
+    const D2D1_RECT_F eofRect{D2D1::RectF(0.0F, yPos, geom.viewportWidth, geom.yMax)};
     renderTarget.FillRectangle(eofRect, style.brushesFor(DisplayStyle::Area::DeadZone).background);
   }
 
@@ -471,7 +472,8 @@ fview::LineInformation VirtualScrollView::renderLines(ID2D1RenderTarget& renderT
 }
 
 // Tell the view we are starting a new file
-VirtualScrollView::MoreDataRequest VirtualScrollView::restart(const std::wstring&, uint64_t fileSize, uint64_t offset)
+VirtualScrollView::MoreDataRequest VirtualScrollView::restart(const std::wstring& /*path*/,
+                                                              uint64_t fileSize, uint64_t offset)
 {
   auto more{_model.restart(fileSize, offset)};
 
@@ -519,7 +521,9 @@ void VirtualScrollView::updateVerticalScrollbar()
      info.totalSize == info.nextOffset &&
       info.linesRendered <= 1)
   {
-    si.nPos = si.nMax = si.nPage = 0;
+    si.nPos = 0;
+    si.nMax = 0;
+    si.nPage = 0;
   }
 
   SPDLOG_TRACE("updateVerticalScrollbar: nMax={} nPage={} nPos={}", si.nMax, si.nPage, si.nPos);
@@ -545,7 +549,7 @@ void VirtualScrollView::updateHorizontalScrollbar()
   // Windows scrollbar: scrollable range = nMax - nPage + 1
   // So nMax = maxScroll + nPage - 1 = (maxSeenLineLength - 1) + visibleColumns - 1
   //         = maxSeenLineLength + visibleColumns - 2
-  size_t maxScroll{0 < info.maxSeenLineLength ? info.maxSeenLineLength - 1 : 0};
+  const size_t maxScroll{0 < info.maxSeenLineLength ? info.maxSeenLineLength - 1 : 0};
   si.nMax = static_cast<int>(maxScroll + info.visibleColumns - 1);
   si.nPage = static_cast<UINT>(info.visibleColumns);
   si.nPos = static_cast<int>(info.horizontalOffset);

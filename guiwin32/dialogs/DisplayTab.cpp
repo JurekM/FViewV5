@@ -15,12 +15,15 @@
 #include <commctrl.h>
 #include <spdlog/spdlog.h>
 #include <algorithm>
-#include <cstdio>
+#include <format>
 #include <stdexcept>
 
 // ─── Local helpers ────────────────────────────────────────────────────────────
 
 using fview::style::ElementId;
+
+namespace
+{
 
 /// The display order of the element rows. **Dialog data, deliberately not model data**:
 /// ElementId means identity and indexes ElementTable, the alpha array and StateSet, so
@@ -53,7 +56,7 @@ constexpr bool rowOrderCoversEveryElement()
   for (const ElementId element : ROW_ORDER)
   {
     const size_t index{static_cast<size_t>(element)};
-    if (index >= seen.size() || seen[index])
+    if (seen.size() <= index || seen[index])
     {
       return false;
     }
@@ -126,7 +129,8 @@ std::vector<fview::MatchHighlight> previewHighlights(const fview::SampleDocument
       continue;
     }
     highlights.push_back(fview::MatchHighlight{
-      offsets[i].fileOffset, 0, fview::SAMPLE_SPAN_COLUMNS, line.isActiveSearchMatch});
+      .lineOffset = offsets[i].fileOffset, .wcharStart = 0,
+      .wcharLength = fview::SAMPLE_SPAN_COLUMNS, .isActive = line.isActiveSearchMatch});
   }
   return highlights;
 }
@@ -197,25 +201,23 @@ const wchar_t* rowLabel(ElementId element)
   return L"";
 }
 
-static COLORREF hexToColorRef(const std::string& hex)
+COLORREF hexToColorRef(const std::string& hex)
 {
   // Black fallback for invalid input (this tab edits the value, so red-as-error
   // would be misleading here). parseHexColor also can't throw on malformed hex
   // digits the way the previous std::stoi-based parser could.
-  const auto rgb{fview::parseHexColor(hex).value_or(fview::RgbColor{0, 0, 0})};
+  const auto rgb{
+    fview::parseHexColor(hex).value_or(fview::RgbColor{.red = 0, .green = 0, .blue = 0})};
   return RGB(rgb.red, rgb.green, rgb.blue);
 }
 
-static std::string colorRefToHex(COLORREF cr)
+std::string colorRefToHex(COLORREF cr)
 {
-  char buf[8];
-  snprintf(buf, sizeof(buf), "#%02X%02X%02X",
-           GetRValue(cr), GetGValue(cr), GetBValue(cr));
-  return buf;
+  return std::format("#{:02X}{:02X}{:02X}", GetRValue(cr), GetGValue(cr), GetBValue(cr));
 }
 
-static LRESULT CALLBACK noTextChkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
-                                       UINT_PTR, DWORD_PTR)
+LRESULT CALLBACK noTextChkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
+                               UINT_PTR /*subclassId*/, DWORD_PTR /*refData*/)
 {
   switch (msg)
   {
@@ -224,9 +226,9 @@ static LRESULT CALLBACK noTextChkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
     if (GetFocus() == hwnd)
     {
       HDC hdc{GetDC(hwnd)};
-      RECT rc{};
-      GetClientRect(hwnd, &rc);
-      DrawFocusRect(hdc, &rc);
+      RECT rect{};
+      GetClientRect(hwnd, &rect);
+      DrawFocusRect(hdc, &rect);
       ReleaseDC(hwnd, hdc);
     }
     return 0;
@@ -239,6 +241,8 @@ static LRESULT CALLBACK noTextChkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
     return DefSubclassProc(hwnd, msg, wp, lp);
   }
 }
+
+}  // namespace
 
 // ─── DisplayTab ──────────────────────────────────────────────────────────────
 
@@ -267,9 +271,7 @@ void DisplayTab::initControls(const fview::Settings& settings)
   _showTitles     = settings.layout.display.showTitles;
   _showGutter     = settings.layout.display.showGutter;
 
-  char buf[16];
-  snprintf(buf, sizeof(buf), "%.2f", static_cast<double>(_lineSpacing));
-  SetDlgItemTextA(_hwnd, IDC_TDISPLAY_LINE_SPACING, buf);
+  SetDlgItemTextA(_hwnd, IDC_TDISPLAY_LINE_SPACING, std::format("{:.2f}", _lineSpacing).c_str());
 
   // No UDM_SETBUDDY here, deliberately. The up-down carries UDS_AUTOBUDDY and
   // UDS_ALIGNRIGHT in the .rc, which bind it to the edit above and size it from that
@@ -394,7 +396,7 @@ void DisplayTab::onChooseFont()
   shown.weight = styleFor(_surface, ROW_ORDER[textRow]).bold ? FW_BOLD : FW_NORMAL;
   shown.italic = styleFor(_surface, ROW_ORDER[textRow]).italic;
   LOGFONTW lf{toChooseFontLogFont(shown)};
-  COLORREF cr{hexToColorRef(styleFor(_surface, ROW_ORDER[textRow]).foreground)};
+  const COLORREF cr{hexToColorRef(styleFor(_surface, ROW_ORDER[textRow]).foreground)};
 
   CHOOSEFONTW cf{};
   cf.lStructSize = sizeof(cf);
@@ -415,7 +417,7 @@ void DisplayTab::onChooseFont()
 
   // Apply colour + bold + italic to the Text element only.
   styleFor(_surface, ROW_ORDER[textRow]).foreground = colorRefToHex(cf.rgbColors);
-  styleFor(_surface, ROW_ORDER[textRow]).bold     = lf.lfWeight >= 700;
+  styleFor(_surface, ROW_ORDER[textRow]).bold     = 700 <= lf.lfWeight;
   styleFor(_surface, ROW_ORDER[textRow]).italic   = lf.lfItalic != 0;
 
   // Sync the Text row's checkboxes and repaint its patches. Text happens to be row 0
@@ -510,10 +512,10 @@ void DisplayTab::drawSwatch(DRAWITEMSTRUCT* dis)
 
   const fview::style::ResolvedStyle resolved{
     fview::style::compose(_surface, sampleStatesFor(element))};
-  const COLORREF fg{toColorRef(resolved.foreground)};
-  const COLORREF bg{toColorRef(resolved.background)};
+  const COLORREF foreground{toColorRef(resolved.foreground)};
+  const COLORREF background{toColorRef(resolved.background)};
 
-  HBRUSH hBr{CreateSolidBrush(bg)};
+  HBRUSH hBr{CreateSolidBrush(background)};
   FillRect(dis->hDC, &dis->rcItem, hBr);
   DeleteObject(hBr);
 
@@ -522,7 +524,7 @@ void DisplayTab::drawSwatch(DRAWITEMSTRUCT* dis)
     fview::m2w(isForeground ? stored.foreground : stored.background)};
 
   const int savedBk{SetBkMode(dis->hDC, TRANSPARENT)};
-  const COLORREF savedText{SetTextColor(dis->hDC, fg)};
+  const COLORREF savedText{SetTextColor(dis->hDC, foreground)};
   HFONT face{makeSwatchFont(_hwnd, resolved.bold, resolved.italic)};
   HFONT oldFace{static_cast<HFONT>(SelectObject(dis->hDC, face))};
   RECT textRect{dis->rcItem};
@@ -536,7 +538,7 @@ void DisplayTab::drawSwatch(DRAWITEMSTRUCT* dis)
   // Focus goes on the border in the composed foreground — already contrast-checked against
   // this very background. A focus TINT would make the clicked patch stop matching its
   // partner, which reads as the two colours having diverged.
-  HPEN pen{CreatePen(PS_SOLID, 1, (dis->itemState & ODS_FOCUS) ? fg : RGB(128, 128, 128))};
+  HPEN pen{CreatePen(PS_SOLID, 1, (dis->itemState & ODS_FOCUS) ? foreground : RGB(128, 128, 128))};
   HPEN oldPen{static_cast<HPEN>(SelectObject(dis->hDC, pen))};
   HBRUSH oldBrush{static_cast<HBRUSH>(SelectObject(dis->hDC, GetStockObject(NULL_BRUSH)))};
   Rectangle(dis->hDC, dis->rcItem.left, dis->rcItem.top,
@@ -572,7 +574,7 @@ bool DisplayTab::ensurePreviewResources(HDC hdc)
     const D2D1_RENDER_TARGET_PROPERTIES props{D2D1::RenderTargetProperties(
       D2D1_RENDER_TARGET_TYPE_DEFAULT,
       D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE),
-      0.0f, 0.0f, D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE)};
+      0.0F, 0.0F, D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE)};
     if (FAILED(_d2dFactory->CreateDCRenderTarget(&props, _previewTarget.put())))
     {
       SPDLOG_ERROR("DisplayTab: no DC render target; preview stays blank");
@@ -593,7 +595,7 @@ bool DisplayTab::ensurePreviewResources(HDC hdc)
 
 void DisplayTab::drawPreview(DRAWITEMSTRUCT* dis)
 {
-  const RECT& rc{dis->rcItem};
+  const RECT& rect{dis->rcItem};
   if (!ensurePreviewResources(dis->hDC))
   {
     return;
@@ -606,7 +608,7 @@ void DisplayTab::drawPreview(DRAWITEMSTRUCT* dis)
     _previewTarget->SetDpi(dpi, dpi);
   }
 
-  if (FAILED(_previewTarget->BindDC(dis->hDC, &rc)))
+  if (FAILED(_previewTarget->BindDC(dis->hDC, &rect)))
   {
     SPDLOG_WARN("DisplayTab: BindDC failed; preview not drawn this pass");
     return;
@@ -632,8 +634,8 @@ void DisplayTab::drawPreview(DRAWITEMSTRUCT* dis)
     _previewCache->addBlock(wide);
   }
 
-  const int width{rc.right - rc.left};
-  const int height{rc.bottom - rc.top};
+  const int width{rect.right - rect.left};
+  const int height{rect.bottom - rect.top};
   // Pixels in, DIPs out -- the preview's view measures in DIPs, as the main window's does.
   const DpiScale previewScale{DpiScale::of(dis->hwndItem)};
   _previewView->resize(previewScale.dips(width), previewScale.dips(height));
@@ -643,7 +645,7 @@ void DisplayTab::drawPreview(DRAWITEMSTRUCT* dis)
   // derive from Text, which is on this page, and its switch sits just above. Forcing it off
   // would make the preview disagree with the window.
   layout.showGutter = _showGutter;
-  layout.topMargin = 4.0f;
+  layout.topMargin = 4.0F;
   _previewView->setLayout(layout);
 
   // Titles come from the sample document, so the checkbox shows what it does.
@@ -690,9 +692,10 @@ void DisplayTab::applySettings(fview::Settings& settings) const
 {
   char buf[32]{};
   GetDlgItemTextA(_hwnd, IDC_TDISPLAY_LINE_SPACING, buf, sizeof(buf));
-  float spacing{1.2f};
+  float spacing{1.2F};
+  // NOLINTNEXTLINE(bugprone-empty-catch): text that is not a number keeps the value
   try { spacing = std::stof(buf); } catch (...) {}
-  settings.appearance.display.body.lineSpacing = std::clamp(spacing, 0.5f, 3.0f);
+  settings.appearance.display.body.lineSpacing = std::clamp(spacing, 0.5F, 3.0F);
 
   settings.layout.display.showHorizontalScrollBar =
     (IsDlgButtonChecked(_hwnd, IDC_TDISPLAY_SHOW_HSCROLLBAR) == BST_CHECKED);
@@ -773,6 +776,7 @@ INT_PTR DisplayTab::handleMessage(UINT msg, WPARAM wp, LPARAM lp)
     {
       char buf[16]{};
       GetDlgItemTextA(_hwnd, IDC_TDISPLAY_LINE_SPACING, buf, sizeof(buf));
+      // NOLINTNEXTLINE(bugprone-empty-catch): text that is not a number keeps the value
       try { _lineSpacing = std::stof(buf); } catch (...) { }
       updatePreview();
       return TRUE;
@@ -802,17 +806,17 @@ INT_PTR DisplayTab::handleMessage(UINT msg, WPARAM wp, LPARAM lp)
       auto* nm{reinterpret_cast<NMUPDOWN*>(lp)};
       char buf[32]{};
       GetDlgItemTextA(_hwnd, IDC_TDISPLAY_LINE_SPACING, buf, sizeof(buf));
-      float val{1.2f};
+      float val{1.2F};
+      // NOLINTNEXTLINE(bugprone-empty-catch): text that is not a number keeps the value
       try { val = std::stof(buf); } catch (...) {}
       // 0.05 steps over 0.5 to 3.0, matching the Qt spin box. THIS is the range that
       // governs: the up-down's own UDM_SETRANGE never reaches the edit, because the
       // control has no UDS_SETBUDDYINT and this handler writes the text itself. Changing
       // the former without the latter looks like a fix and does nothing.
-      val += (0 < nm->iDelta ? 0.05f : -0.05f);
-      val = std::clamp(val, 0.5f, 3.0f);
-      val = std::round(val * 100.0f) / 100.0f;  // avoid float drift (1.2 + 0.05 = 1.2500001)
-      snprintf(buf, sizeof(buf), "%.2f", static_cast<double>(val));
-      SetDlgItemTextA(_hwnd, IDC_TDISPLAY_LINE_SPACING, buf);
+      val += (0 < nm->iDelta ? 0.05F : -0.05F);
+      val = std::clamp(val, 0.5F, 3.0F);
+      val = std::round(val * 100.0F) / 100.0F;  // avoid float drift (1.2 + 0.05 = 1.2500001)
+      SetDlgItemTextA(_hwnd, IDC_TDISPLAY_LINE_SPACING, std::format("{:.2f}", val).c_str());
       _lineSpacing = val;
       updatePreview();
       return TRUE;

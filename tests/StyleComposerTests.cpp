@@ -336,9 +336,9 @@ TEST(StyleComposerTests, TheActiveMatchDiffersFromTheOthers)
   const std::vector<MatchSpan> spans{{.start = 5, .length = 3, .isActive = false}, {.start = 20, .length = 3, .isActive = true}};
   const std::vector<StyleRun> runs{composeRuns(testSurface(), StateSet{}, spans, 40)};
   const auto other{std::find_if(runs.begin(), runs.end(),
-                                [](const StyleRun& r) { return r.start == 5U; })};
+                                [](const StyleRun& run) { return run.start == 5U; })};
   const auto active{std::find_if(runs.begin(), runs.end(),
-                                 [](const StyleRun& r) { return r.start == 20U; })};
+                                 [](const StyleRun& run) { return run.start == 20U; })};
   ASSERT_NE(other, runs.end());
   ASSERT_NE(active, runs.end());
   EXPECT_NE(formatHexColor(other->style.background),

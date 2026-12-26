@@ -43,7 +43,7 @@ struct Outcome
 Outcome fail(const std::string& message)
 {
   std::cerr << "fviewcli: " << message << "\n";
-  return {EXIT_ERROR, "error: " + message};
+  return {.code = EXIT_ERROR, .summary = "error: " + message};
 }
 
 /// --help=<formatter>: the formatter's options and their defaults.
@@ -129,7 +129,7 @@ Outcome run(const fview::CommandLine& commandLine)
       std::cerr << "fviewcli: " << problem << "\n";
     }
     std::cerr << "Try 'fviewcli --help'.\n";
-    return {EXIT_ERROR, "error: " + commandLine.problems.front()};
+    return {.code = EXIT_ERROR, .summary = "error: " + commandLine.problems.front()};
   }
   if (!commandLine.unknownFormatter.empty())
   {
@@ -175,7 +175,7 @@ Outcome run(const fview::CommandLine& commandLine)
     const std::string pastEnd{fview::startPastEndText(range, start, info.fileSize)};
     std::cerr << "fviewcli: " << pastEnd << "\n";
     SPDLOG_INFO("Start: {}", pastEnd);
-    return {EXIT_NOTHING_FOUND, "0 lines written, " + pastEnd};
+    return {.code = EXIT_NOTHING_FOUND, .summary = "0 lines written, " + pastEnd};
   }
   const std::string asked{fview::describeStart(range)};
   SPDLOG_INFO("Start: {}offset {}", asked.empty() ? "" : asked + ", ", result.start);
@@ -201,9 +201,9 @@ Outcome run(const fview::CommandLine& commandLine)
   }
   if (!result.found)
   {
-    return {EXIT_NOTHING_FOUND, summary + ", nothing found"};
+    return {.code = EXIT_NOTHING_FOUND, .summary = summary + ", nothing found"};
   }
-  return {result.readErrors.any() ? EXIT_READ_ERRORS : EXIT_WRITTEN, summary};
+  return {.code = result.readErrors.any() ? EXIT_READ_ERRORS : EXIT_WRITTEN, .summary = summary};
 }
 }  // namespace
 

@@ -27,12 +27,13 @@ namespace
 {
 fview::FindOutcome* heapMatch(uint64_t lineOffset, uint64_t lineEnd, size_t wcharStart, size_t len)
 {
-  fview::SearchMatch m{};
-  m.lineOffset = lineOffset;
-  m.lineEnd = lineEnd;
-  m.wcharStart = wcharStart;
-  m.wcharLength = len;
-  return new fview::FindOutcome{m, {}};
+  fview::SearchMatch match{};
+  match.lineOffset = lineOffset;
+  match.lineEnd = lineEnd;
+  match.wcharStart = wcharStart;
+  match.wcharLength = len;
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): the payload protocol is a raw pointer
+  return new fview::FindOutcome{.match = match, .readErrors = {}};
 }
 
 /// @brief Widen an ASCII literal to the suite's character type.
@@ -47,14 +48,17 @@ std::basic_string<CharT> widen(std::string_view ascii)
 class NullNotifier : public fview::WorkerNotifier
 {
 public:
-  void notify(fview::NotifyEvent event, uint64_t, uint64_t, void* payload) override
+  void notify(fview::NotifyEvent event, uint64_t /*first*/, uint64_t /*second*/,
+              void* payload) override
   {
     if (event == fview::NotifyEvent::FindAllResult)
     {
+      // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): the payload protocol is a raw pointer
       delete static_cast<fview::FindAllOutcome*>(payload);
     }
     else if (event == fview::NotifyEvent::FindResult || event == fview::NotifyEvent::FindNotFound)
     {
+      // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): the payload protocol is a raw pointer
       delete static_cast<fview::FindOutcome*>(payload);
     }
   }
@@ -186,10 +190,10 @@ fview::ReadErrorTally tally(size_t count)
 
 fview::SearchMatch match(uint64_t lineOffset)
 {
-  fview::SearchMatch m{};
-  m.lineOffset = lineOffset;
-  m.lineEnd = lineOffset + 16;
-  return m;
+  fview::SearchMatch match{};
+  match.lineOffset = lineOffset;
+  match.lineEnd = lineOffset + 16;
+  return match;
 }
 }  // namespace
 
@@ -202,21 +206,21 @@ TYPED_TEST(ContentSearchControllerTypedTests, Outcomes_CarryTheirReadErrors_Unti
 
   // Mark All bookmarks its matches itself and says how many were new.
   fview::Bookmarks bookmarks;
-  EXPECT_EQ(2u, search.onFindAllResult(new fview::FindAllOutcome{{match(0), match(32)}, tally(3)},
+  EXPECT_EQ(2U, search.onFindAllResult(new fview::FindAllOutcome{{match(0), match(32)}, tally(3)},
                                        bookmarks));
-  EXPECT_EQ(2u, bookmarks.count());
-  EXPECT_EQ(3u, search.readErrors().count);
+  EXPECT_EQ(2U, bookmarks.count());
+  EXPECT_EQ(3U, search.readErrors().count);
 
   EXPECT_TRUE(search.onFindResult(new fview::FindOutcome{match(64), tally(1)}).has_value());
-  EXPECT_EQ(1u, search.readErrors().count);
+  EXPECT_EQ(1U, search.readErrors().count);
 
-  search.onNotFound(new fview::FindOutcome{std::nullopt, tally(2)});
-  EXPECT_EQ(2u, search.readErrors().count);
+  search.onNotFound(new fview::FindOutcome{.match = std::nullopt, .readErrors = tally(2)});
+  EXPECT_EQ(2U, search.readErrors().count);
 
   search.onNotFound();  // no payload: no errors known
   EXPECT_FALSE(search.readErrors().any());
 
-  search.onNotFound(new fview::FindOutcome{std::nullopt, tally(2)});
+  search.onNotFound(new fview::FindOutcome{.match = std::nullopt, .readErrors = tally(2)});
   search.cancel();
   EXPECT_FALSE(search.readErrors().any()) << "cancel forgets the last outcome";
 }
@@ -246,13 +250,16 @@ TYPED_TEST(ContentSearchControllerTypedTests, Status_SaysWhatTheSearchCameToAndW
   search.bookmarkAll(notifier, widen<TypeParam>(path), "text", {}, widen<TypeParam>("alpha"), true);
 
   fview::Bookmarks bookmarks;
-  (void)search.onFindAllResult(new fview::FindAllOutcome{{match(0), match(32)}, {}}, bookmarks);
+  (void)search.onFindAllResult(new fview::FindAllOutcome{.matches = {match(0), match(32)},
+                                                         .readErrors = {}}, bookmarks);
   EXPECT_EQ("2 matches, 2 newly marked", utf8(search.getStatus()));
-  (void)search.onFindAllResult(new fview::FindAllOutcome{{match(0)}, tally(1)}, bookmarks);
+  (void)search.onFindAllResult(new fview::FindAllOutcome{.matches = {match(0)},
+                                                         .readErrors = tally(1)}, bookmarks);
   EXPECT_EQ("1 match, 0 newly marked \xE2\x80\x94 1 read error at 4.0 KB\xE2\x80\x93" "8.0 KB",
             utf8(search.getStatus()))
     << "the same line again: already marked, so nothing is new";
-  (void)search.onFindAllResult(new fview::FindAllOutcome{{}, {}}, bookmarks);
+  (void)search.onFindAllResult(new fview::FindAllOutcome{.matches = {},
+                                                         .readErrors = {}}, bookmarks);
   EXPECT_EQ("0 matches", utf8(search.getStatus()));
 
   // Counts read with commas between thousands.
@@ -262,20 +269,21 @@ TYPED_TEST(ContentSearchControllerTypedTests, Status_SaysWhatTheSearchCameToAndW
   {
     many.push_back(match(1000 + i * 100));
   }
-  (void)search.onFindAllResult(new fview::FindAllOutcome{std::move(many), {}}, bookmarks);
+  (void)search.onFindAllResult(new fview::FindAllOutcome{.matches = std::move(many),
+                                                         .readErrors = {}}, bookmarks);
   EXPECT_EQ("1,234 matches, 1,234 newly marked", utf8(search.getStatus()));
 
-  (void)search.onFindResult(new fview::FindOutcome{match(64), tally(2)});
+  (void)search.onFindResult(new fview::FindOutcome{.match = match(64), .readErrors = tally(2)});
   EXPECT_EQ("Found \xE2\x80\x94 skipped 2 read errors, first at 4.0 KB\xE2\x80\x93" "8.0 KB",
             utf8(search.getStatus()));
-  (void)search.onFindResult(new fview::FindOutcome{match(64), {}});
+  (void)search.onFindResult(new fview::FindOutcome{.match = match(64), .readErrors = {}});
   EXPECT_EQ("Found", utf8(search.getStatus()));
 
-  search.onNotFound(new fview::FindOutcome{std::nullopt, tally(9)});
+  search.onNotFound(new fview::FindOutcome{.match = std::nullopt, .readErrors = tally(9)});
   EXPECT_EQ("Not found \xE2\x80\x94 9 read errors, first at 4.0 KB\xE2\x80\x93" "8.0 KB",
             utf8(search.getStatus()))
     << "not found, though the previous match is still highlighted";
-  search.onNotFound(new fview::FindOutcome{std::nullopt, {}});
+  search.onNotFound(new fview::FindOutcome{.match = std::nullopt, .readErrors = {}});
   EXPECT_EQ("Not found", utf8(search.getStatus()));
 }
 
@@ -284,10 +292,10 @@ TYPED_TEST(ContentSearchControllerTypedTests, StaleOutcome_ErrorsNotAdopted)
 {
   fview::ContentSearchControllerT<TypeParam> search;
   EXPECT_FALSE(search.onFindResult(new fview::FindOutcome{match(0), tally(1)}).has_value());
-  search.onNotFound(new fview::FindOutcome{std::nullopt, tally(1)});
+  search.onNotFound(new fview::FindOutcome{.match = std::nullopt, .readErrors = tally(1)});
   fview::Bookmarks bookmarks;
-  EXPECT_EQ(0u, search.onFindAllResult(new fview::FindAllOutcome{{match(0)}, tally(1)}, bookmarks));
-  EXPECT_EQ(0u, bookmarks.count()) << "a stale Mark All marks nothing";
+  EXPECT_EQ(0U, search.onFindAllResult(new fview::FindAllOutcome{{match(0)}, tally(1)}, bookmarks));
+  EXPECT_EQ(0U, bookmarks.count()) << "a stale Mark All marks nothing";
   EXPECT_FALSE(search.readErrors().any());
 }
 
@@ -397,7 +405,8 @@ namespace
 class StartCatcher : public fview::WorkerNotifier
 {
 public:
-  void notify(fview::NotifyEvent event, uint64_t, uint64_t, void* payload) override
+  void notify(fview::NotifyEvent event, uint64_t /*first*/, uint64_t /*second*/,
+              void* payload) override
   {
     if (event == fview::NotifyEvent::StartResolved)
     {

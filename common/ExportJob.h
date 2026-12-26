@@ -16,11 +16,11 @@ namespace fview
 /// @brief Parameters for a background export job.
 struct ExportConfig
 {
-  std::string inputPath;
-  std::string outputPath;
+  std::string inputPath{};
+  std::string outputPath{};
   std::string inputType{"auto"};
   std::string formatterName{"text"};
-  FormatterOptions options;
+  FormatterOptions options{};
   uint64_t startOffset{0};
   uint64_t bytesToProcess{0};
   size_t   linesToProcess{0};
@@ -67,8 +67,8 @@ public:
 private:
   void workerThread();
 
-  ExportConfig     _config;
-  Manager          _manager;
+  ExportConfig     _config{};
+  Manager          _manager{};
   size_t           _linesWritten{0};
   ReadErrorTally   _readErrors{};
 };

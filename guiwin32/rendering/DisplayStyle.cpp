@@ -32,7 +32,7 @@ void DisplayStyle::createResources(ID2D1RenderTarget& renderTarget, IDWriteFacto
 
   // DirectWrite CreateTextFormat expects fontSize in DIPs (1/96 inch).
   // Settings store size in typographic points (1/72 inch).
-  constexpr float POINTS_TO_DIPS{96.0f / 72.0f};
+  constexpr float POINTS_TO_DIPS{96.0F / 72.0F};
 
   // Four formats rather than two: compose() can put bold or italic on any run, so
   // the old "normal plus a hand-named bookmark format" no longer spans the cases.
@@ -135,13 +135,13 @@ bool DisplayStyle::isValid() const
 DisplayStyle::BrushPair DisplayStyle::brushesFor(fview::style::StateSet states) const
 {
   const OwnedPair& pair{_composed[states.to_ulong()]};
-  return BrushPair{pair.foreground.get(), pair.background.get()};
+  return BrushPair{.foreground = pair.foreground.get(), .background = pair.background.get()};
 }
 
 DisplayStyle::BrushPair DisplayStyle::brushesFor(Area area) const
 {
   const OwnedPair& pair{_areas[static_cast<size_t>(area)]};
-  return BrushPair{pair.foreground.get(), pair.background.get()};
+  return BrushPair{.foreground = pair.foreground.get(), .background = pair.background.get()};
 }
 
 IDWriteTextFormat* DisplayStyle::getTextFormat(bool bold, bool italic) const
@@ -155,7 +155,7 @@ IDWriteTextFormat* DisplayStyle::getTextFormat(bool bold, bool italic) const
 // Increase font size by 10%
 bool DisplayStyle::increaseFontSize()
 {
-  float oldSize{_fontSize};
+  const float oldSize{_fontSize};
   _fontSize = (std::min)(_fontSize * FONT_SCALE_FACTOR, MAX_FONT_SIZE);
   return _fontSize != oldSize;
 }
@@ -163,7 +163,7 @@ bool DisplayStyle::increaseFontSize()
 // Decrease font size by 10%
 bool DisplayStyle::decreaseFontSize()
 {
-  float oldSize{_fontSize};
+  const float oldSize{_fontSize};
   _fontSize = (std::max)(_fontSize / FONT_SCALE_FACTOR, MIN_FONT_SIZE);
   return _fontSize != oldSize;
 }
@@ -171,7 +171,7 @@ bool DisplayStyle::decreaseFontSize()
 // Reset font size to configured default
 bool DisplayStyle::resetFontSize()
 {
-  float oldSize{_fontSize};
+  const float oldSize{_fontSize};
   _fontSize = _configuredFontSize;
   return _fontSize != oldSize;
 }
@@ -191,17 +191,17 @@ void DisplayStyle::calculateMetrics(IDWriteFactory& writeFactory)
   }
 
   // Create a temporary layout to measure text
-  const wchar_t* sampleText = L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const wchar_t* sampleText{L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"};
   wil::com_ptr<IDWriteTextLayout> layout;
 
-  HRESULT hr = writeFactory.CreateTextLayout(
+  const HRESULT hr{writeFactory.CreateTextLayout(
     sampleText,
     static_cast<UINT32>(wcslen(sampleText)),
     _textFormats[0].get(),
-    1000.0f,
-    100.0f,
+    1000.0F,
+    100.0F,
     layout.put()
-  );
+  )};
 
   if (SUCCEEDED(hr))
   {
@@ -209,13 +209,13 @@ void DisplayStyle::calculateMetrics(IDWriteFactory& writeFactory)
     layout->GetMetrics(&metrics);
 
     _lineHeight = metrics.height * _lineSpacing;
-    _charWidth = metrics.width / wcslen(sampleText);  // Average char width
+    _charWidth = metrics.width / static_cast<float>(wcslen(sampleText));  // Average char width
   }
   else
   {
     // Fallback values
-    _lineHeight = 16.0f;
-    _charWidth = 8.0f;
+    _lineHeight = 16.0F;
+    _charWidth = 8.0F;
   }
 }
 
@@ -275,31 +275,32 @@ void DisplayStyle::applySettings(const fview::style::Appearance& appearance)
 
 D2D1_COLOR_F DisplayStyle::toColor(fview::RgbColor color)
 {
-  return D2D1::ColorF(static_cast<float>(color.red) / 255.0f,
-                      static_cast<float>(color.green) / 255.0f,
-                      static_cast<float>(color.blue) / 255.0f);
+  return D2D1::ColorF(static_cast<float>(color.red) / 255.0F,
+                      static_cast<float>(color.green) / 255.0F,
+                      static_cast<float>(color.blue) / 255.0F);
 }
 
 // Parse hex color string to D2D1_COLOR_F
 D2D1_COLOR_F DisplayStyle::hexToColor(const std::string& hexColor)
 {
   // Invalid input renders red so a malformed color in the settings file is visible
-  const auto rgb{fview::parseHexColor(hexColor).value_or(fview::RgbColor{255, 0, 0})};
-  return D2D1::ColorF(static_cast<float>(rgb.red) / 255.0f,
-                      static_cast<float>(rgb.green) / 255.0f,
-                      static_cast<float>(rgb.blue) / 255.0f);
+  const auto rgb{fview::parseHexColor(hexColor).value_or(fview::RgbColor{.red = 255, .green = 0,
+                                                                         .blue = 0})};
+  return D2D1::ColorF(static_cast<float>(rgb.red) / 255.0F,
+                      static_cast<float>(rgb.green) / 255.0F,
+                      static_cast<float>(rgb.blue) / 255.0F);
 }
 
 // Convert D2D1_COLOR_F to hex string
 std::string DisplayStyle::colorToHex(const D2D1_COLOR_F& color)
 {
-  auto set = [](char* pos, float color)
+  auto set{[](char* pos, float color)
     {
-      char hex[17]{"0123456789ABCDEF"};
-      auto bin{static_cast<unsigned char>(color * 255.0f)};
-      pos[0] = hex[bin >> 4];
-      pos[1] = hex[bin & 0x0F];
-    };
+      const char hex[17]{"0123456789ABCDEF"};
+      auto bin{static_cast<unsigned char>(color * 255.0F)};
+      pos[0] = hex[static_cast<unsigned>(bin) >> 4U];
+      pos[1] = hex[static_cast<unsigned>(bin) & 0x0FU];
+    }};
 
   std::string hexColor{};
   hexColor.resize(7, 0);
