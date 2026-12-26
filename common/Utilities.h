@@ -35,7 +35,7 @@ struct RgbColor
 inline std::optional<RgbColor> parseHexColor(std::string_view hexColor)
 {
   // The caller must make sure lo and hi are in '0-9A-Fa-f'
-  auto byte = [](char hi, char lo) -> unsigned char
+  auto byte{[](char hi, char lo) -> unsigned char
     {
       // '5' = 0x35 = 0011 0101
       // '5' & 0x0F = 0x05 = 0000 0101 (binary 5, good)
@@ -43,7 +43,7 @@ inline std::optional<RgbColor> parseHexColor(std::string_view hexColor)
       auto hib{(static_cast<unsigned>(hi) & 0x0FU) + ('9' < hi ? 9U : 0U)};
       auto lob{(static_cast<unsigned>(lo) & 0x0FU) + ('9' < lo ? 9U : 0U)};
       return static_cast<unsigned char>(hib * 16 + lob);
-    };
+    }};
 
   // If string is 7 chars, starts with '#' and only contains allowed characters...
   constexpr std::string_view ALLOWED{"0123456789ABCDEFabcdef"};
@@ -100,7 +100,7 @@ std::string asString(const MapT& map, char kvSeparator = '=', char itemSeparator
 ///        Code points above U+FFFF (supplementary plane) always return false.
 inline bool isUnicodeAlnum(char32_t codePoint)
 {
-  if (codePoint > 0xFFFFU)
+  if (0xFFFFU < codePoint)
   {
     return false;
   }
@@ -134,14 +134,14 @@ inline std::pair<bool, size_t> asciiWordChar(std::string_view text, size_t pos)
 ///        Decodes 1–4 byte sequences and classifies the resulting code point.
 inline std::pair<bool, size_t> utf8WordChar(std::string_view text, size_t pos)
 {
-  auto leadByte = static_cast<unsigned int>(static_cast<unsigned char>(text[pos]));
+  auto leadByte{static_cast<unsigned int>(static_cast<unsigned char>(text[pos]))};
   const size_t width{leadByte < 0x80U   ? 1U
                      : leadByte < 0xE0U ? 2U
                      : leadByte < 0xF0U ? 3U
                                         : 4U};
-  auto contByte = [text, pos](size_t offset) -> unsigned int {
+  auto contByte{[text, pos](size_t offset) -> unsigned int {
     return static_cast<unsigned int>(static_cast<unsigned char>(text[pos + offset]));
-  };
+  }};
   char32_t codePoint{};
   switch (width)
   {
@@ -172,7 +172,7 @@ inline std::pair<bool, size_t> utf8WordChar(std::string_view text, size_t pos)
 inline std::pair<bool, size_t> utf16WordChar(std::wstring_view text, size_t pos)
 {
   const wchar_t unit{text[pos]};
-  const bool isHigh{unit >= 0xD800 && unit <= 0xDBFF};
+  const bool isHigh{0xD800 <= unit && unit <= 0xDBFF};
   return {!isHigh && (isUnicodeAlnum(static_cast<char32_t>(unit)) || unit == L'_'), isHigh ? 2U : 1U};
 }
 
@@ -272,16 +272,16 @@ inline bool isUtf8Continuation(uint8_t byte)
 inline size_t utf8ToWcharCount(std::string_view utf8, size_t byteCount)
 {
   size_t wchars{0};
-  size_t i{0};
-  while (i < byteCount && i < utf8.size())
+  size_t index{0};
+  while (index < byteCount && index < utf8.size())
   {
-    const unsigned char c{static_cast<unsigned char>(utf8[i])};
+    const unsigned char lead{static_cast<unsigned char>(utf8[index])};
     size_t seqLen;
-    if      ((c & 0x80U) == 0x00U) { seqLen = 1; wchars += 1; }
-    else if ((c & 0xE0U) == 0xC0U) { seqLen = 2; wchars += 1; }
-    else if ((c & 0xF0U) == 0xE0U) { seqLen = 3; wchars += 1; }
+    if      ((lead & 0x80U) == 0x00U) { seqLen = 1; wchars += 1; }
+    else if ((lead & 0xE0U) == 0xC0U) { seqLen = 2; wchars += 1; }
+    else if ((lead & 0xF0U) == 0xE0U) { seqLen = 3; wchars += 1; }
     else                          { seqLen = 4; wchars += 2; }
-    i += seqLen;
+    index += seqLen;
   }
   return wchars;
 }

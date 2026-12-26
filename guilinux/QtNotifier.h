@@ -22,14 +22,14 @@ public:
     : QObject{parent}
   {}
 
-  void notify(fview::NotifyEvent event, uint64_t a, uint64_t b, void* payload) override
+  void notify(fview::NotifyEvent event, uint64_t first, uint64_t second, void* payload) override
   {
-    emit notified(static_cast<int>(event), static_cast<quint64>(a),
-                  static_cast<quint64>(b), payload);
+    emit notified(static_cast<int>(event), static_cast<quint64>(first),
+                  static_cast<quint64>(second), payload);
   }
 
 signals:
   // Heap payload ownership (FindResult / FindAllResult) transfers to the
   // receiving slot, which must delete it after use or when stale.
-  void notified(int event, quint64 a, quint64 b, void* payload);
+  void notified(int event, quint64 first, quint64 second, void* payload);
 };

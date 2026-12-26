@@ -26,6 +26,7 @@ bool Output::open(const std::string& path, std::string& error)
 {
   if (!path.empty())
   {
+    // NOLINTNEXTLINE(hicpp-signed-bitwise): the standard library declares openmode signed
     _file.open(path, std::ios::binary | std::ios::trunc);
     if (!_file.is_open())
     {

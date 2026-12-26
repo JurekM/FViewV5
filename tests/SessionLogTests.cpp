@@ -73,7 +73,7 @@ TEST(SessionLogTests, PageSummary_NamesEveryFieldAndTheDriverDefaults)
 {
   SheetLayout page{};
   page.size = "A4";
-  page.margins = Margins{0.4F, 0.5F, 0.25F, 1.0F};
+  page.margins = Margins{.left = 0.4F, .top = 0.5F, .right = 0.25F, .bottom = 1.0F};
   const PrinterSettings printer{};
 
   const std::string summary{summarizePageForLog(page, printer)};
@@ -95,6 +95,9 @@ TEST(SessionLogTests, StartupLogLevel_IsInfoOrMoreVerbose_UnlessOff)
   EXPECT_EQ(spdlog::level::trace, startupLogLevel(spdlog::level::trace));
   EXPECT_EQ(spdlog::level::off, startupLogLevel(spdlog::level::off));
 }
+
+namespace
+{
 
 class PruneSessionLogsTests : public ::testing::Test
 {
@@ -122,6 +125,8 @@ protected:
   std::filesystem::path _dir{"prune_session_logs_test"};
 };
 
+}  // namespace
+
 TEST_F(PruneSessionLogsTests, DeletesOnlySessionLogsOlderThanTheLimit)
 {
   const auto old{make("fview_20260930_101500_1234.log", std::chrono::hours{25})};
@@ -133,7 +138,7 @@ TEST_F(PruneSessionLogsTests, DeletesOnlySessionLogsOlderThanTheLimit)
   const auto oldCliDebug{make("fviewcli-debug_20260930_101500_2222.log", std::chrono::hours{25})};
   const auto oldGuiName{make("fviewGui_20260930_101500_3333.log", std::chrono::hours{100})};
 
-  EXPECT_EQ(4u, pruneSessionLogs(_dir, std::chrono::hours{24}));
+  EXPECT_EQ(4U, pruneSessionLogs(_dir, std::chrono::hours{24}));
 
   EXPECT_FALSE(std::filesystem::exists(old));
   EXPECT_FALSE(std::filesystem::exists(oldDebug)) << "a Debug build's log, same folder and rule";
@@ -147,5 +152,5 @@ TEST_F(PruneSessionLogsTests, DeletesOnlySessionLogsOlderThanTheLimit)
 
 TEST_F(PruneSessionLogsTests, MissingDirectory_DeletesNothingAndDoesNotThrow)
 {
-  EXPECT_EQ(0u, pruneSessionLogs(_dir / "does-not-exist"));
+  EXPECT_EQ(0U, pruneSessionLogs(_dir / "does-not-exist"));
 }

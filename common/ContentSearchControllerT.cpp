@@ -260,7 +260,7 @@ void ContentSearchControllerT<CharT>::onFindProgress(uint64_t done, uint64_t tot
 }
 
 template <typename CharT>
-typename ContentSearchControllerT<CharT>::StringT ContentSearchControllerT<CharT>::progressText() const
+ContentSearchControllerT<CharT>::StringT ContentSearchControllerT<CharT>::progressText() const
 {
   if (!_running || _percent < 0)
   {
@@ -336,7 +336,7 @@ size_t ContentSearchControllerT<CharT>::onFindAllResult(FindAllOutcome* heapOutc
 }
 
 template <typename CharT>
-typename ContentSearchControllerT<CharT>::StringT ContentSearchControllerT<CharT>::getStatus() const
+ContentSearchControllerT<CharT>::StringT ContentSearchControllerT<CharT>::getStatus() const
 {
   if (_outcome == Outcome::PastEnd)
   {

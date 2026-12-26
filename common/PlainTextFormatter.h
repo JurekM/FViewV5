@@ -53,11 +53,11 @@ public:
 
 private:
   // Default block size for formatted text
-  size_t _formattedTextBlockSize{1024 * 1024};
+  size_t _formattedTextBlockSize{size_t{1024} * 1024};
   // Estimated number of lines in a block (for reserving vector space)
   size_t _formattedLineCount{_formattedTextBlockSize / 50};
   // Maximum formatted line length (for truncation)
-  size_t _maxLineLength{32 * 1024};
+  size_t _maxLineLength{size_t{32} * 1024};
 
   // Formatting options like wrapping, character translation, etc.
   // This is not yet used but will be soon.

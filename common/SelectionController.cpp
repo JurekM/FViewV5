@@ -12,7 +12,7 @@ namespace fview
 {
 
 template <typename CharT>
-typename SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::buttonDown(
+SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::buttonDown(
   const SelectionPoint& point, bool shift, int mouseX, int mouseY,
   const ClickEnvironment& env, const LineCacheT<CharT>& cache)
 {
@@ -71,7 +71,7 @@ typename SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::butto
 }
 
 template <typename CharT>
-typename SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::mouseMove(
+SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::mouseMove(
   const SelectionPoint& point)
 {
   Effects effects{};
@@ -92,7 +92,7 @@ typename SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::mouse
 }
 
 template <typename CharT>
-typename SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::buttonUp(
+SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::buttonUp(
   const LineCacheT<CharT>& cache)
 {
   Effects effects{};
@@ -122,7 +122,7 @@ typename SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::butto
 }
 
 template <typename CharT>
-typename SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::doubleClick(
+SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::doubleClick(
   const SelectionPoint& point, int mouseX, int mouseY, unsigned long tickNow, const LineCacheT<CharT>& cache)
 {
   Effects effects{};
@@ -163,7 +163,7 @@ typename SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::doubl
 }
 
 template <typename CharT>
-typename SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::selectAll(
+SelectionControllerT<CharT>::Effects SelectionControllerT<CharT>::selectAll(
   const LineCacheT<CharT>& cache)
 {
   Effects effects{};

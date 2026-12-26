@@ -10,7 +10,8 @@ class DiskChunkReader: public ChunkReader
 {
 public:
   DiskChunkReader() = default;
-  ~DiskChunkReader() override
+  // Closing a stream throws only when its exceptions() mask is set, and this one's never is.
+  ~DiskChunkReader() override  // NOLINT(bugprone-exception-escape)
   {
     close();
   }
@@ -18,8 +19,8 @@ public:
   /// @brief Reader is moveable but not copyable.
   DiskChunkReader(const DiskChunkReader&) = delete;
   DiskChunkReader& operator=(const DiskChunkReader&) = delete;
-  DiskChunkReader(DiskChunkReader&&) = default;
-  DiskChunkReader& operator=(DiskChunkReader&&) = default;
+  DiskChunkReader(DiskChunkReader&&) noexcept = default;
+  DiskChunkReader& operator=(DiskChunkReader&&) noexcept = default;
 
   /// @brief Opens a file at the specified path and seeks to the given position.
   /// @param filePath The path to the file to open.
@@ -51,8 +52,8 @@ public:
 
 private:
   // Stateful members
-  std::ifstream _file;
-  std::string _filePath;
+  std::ifstream _file{};
+  std::string _filePath{};
   uint64_t _fileSize{0};
   bool _isOpen{false};
 };

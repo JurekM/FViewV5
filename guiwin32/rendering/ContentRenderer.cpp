@@ -22,13 +22,13 @@ bool ContentRenderer::initialize()
 
 void ContentRenderer::createDeviceResources(DisplayStyle& style)
 {
-  RECT rc;
-  GetClientRect(_hwnd, &rc);
+  RECT rect;
+  GetClientRect(_hwnd, &rect);
 
-  D2D1_SIZE_U size{D2D1::SizeU(rc.right - rc.left, rc.bottom - rc.top)};
+  const D2D1_SIZE_U size{D2D1::SizeU(rect.right - rect.left, rect.bottom - rect.top)};
 
   _renderTarget.reset();
-  HRESULT hr{_d2dFactory->CreateHwndRenderTarget(
+  const HRESULT hr{_d2dFactory->CreateHwndRenderTarget(
       D2D1::RenderTargetProperties(),
       D2D1::HwndRenderTargetProperties(_hwnd, size),
       &_renderTarget)};
@@ -78,7 +78,7 @@ ContentRenderer::RenderResult ContentRenderer::render(
     result.more = view.render(*_renderTarget, style, selection, bookmarks, highlights);
     result.rendered = true;
 
-    HRESULT hr{_renderTarget->EndDraw()};
+    const HRESULT hr{_renderTarget->EndDraw()};
     if (hr == D2DERR_RECREATE_TARGET)
     {
       discardDeviceResources(style);

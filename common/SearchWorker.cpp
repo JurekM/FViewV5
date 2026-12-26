@@ -106,9 +106,9 @@ SearchEngine::ProgressReport SearchWorker::throttledProgress(WorkerNotifier* not
 
 void SearchWorker::run(bool isForward,
                        WorkerNotifier* notify,
-                       std::string filePath,
-                       std::string formatterName,
-                       fview::FormatterOptions options,
+                       const std::string& filePath,
+                       const std::string& formatterName,
+                       const fview::FormatterOptions& options,
                        uint64_t offset,
                        std::string query,
                        bool caseSensitive)
@@ -162,7 +162,7 @@ void SearchWorker::run(bool isForward,
   // If delivery fails (e.g. the window was destroyed during app shutdown after
   // we passed the _cancelRequested check above), the allocation leaks.
   // This is intentionally tolerated: the process is exiting and the OS reclaims it.
-  auto* outcome{new FindOutcome{result, readErrors}};
+  auto* outcome{new FindOutcome{.match = result, .readErrors = readErrors}};
   if (result.has_value())
   {
     SPDLOG_INFO("SearchWorker::run found match lineOffset={} in {} ms", result->lineOffset, scanMs);
@@ -176,9 +176,9 @@ void SearchWorker::run(bool isForward,
 }
 
 void SearchWorker::runAll(WorkerNotifier* notify,
-                          std::string filePath,
-                          std::string formatterName,
-                          fview::FormatterOptions options,
+                          const std::string& filePath,
+                          const std::string& formatterName,
+                          const fview::FormatterOptions& options,
                           std::string query,
                           bool caseSensitive)
 {
@@ -216,7 +216,7 @@ void SearchWorker::runAll(WorkerNotifier* notify,
   }
 
   // Ownership passes to the NotifyEvent::FindAllResult handler, which deletes it.
-  auto* outcome{new FindAllOutcome{std::move(matches), readErrors}};
+  auto* outcome{new FindAllOutcome{.matches = std::move(matches), .readErrors = readErrors}};
   notify->notify(NotifyEvent::FindAllResult, 0, 0, outcome);
 }
 
@@ -239,10 +239,10 @@ void SearchWorker::resolveStart(WorkerNotifier& notify,
 }
 
 void SearchWorker::runStart(WorkerNotifier* notify,
-                            std::string filePath,
-                            std::string formatterName,
-                            fview::FormatterOptions options,
-                            std::shared_ptr<const ExportRange> range)
+                            const std::string& filePath,
+                            const std::string& formatterName,
+                            const fview::FormatterOptions& options,
+                            const std::shared_ptr<const ExportRange>& range)
 {
   const auto shouldCancel{[this] { return _cancelRequested.load(); }};
   const auto began{std::chrono::steady_clock::now()};

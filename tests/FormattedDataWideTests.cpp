@@ -9,7 +9,7 @@ using namespace fview;
 
 TEST(FormattedDataWideTests, GetLine_ValidIndex_ReturnsCorrectLine)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
   // Build textBuffer with null-terminated lines
   LineDescriptorWide line1{};
@@ -43,18 +43,18 @@ TEST(FormattedDataWideTests, GetLine_ValidIndex_ReturnsCorrectLine)
   block->lines.push_back(line3);
 
   // Test getLine
-  auto result1 = block->getLine(0);
+  auto result1{block->getLine(0)};
   EXPECT_EQ(result1.text, L"Hello");
   EXPECT_EQ(result1.information.fileOffset, 0);
   EXPECT_EQ(result1.information.fileBytes, 6);
   EXPECT_FALSE(result1.information.isEndOfFile);
 
-  auto result2 = block->getLine(1);
+  auto result2{block->getLine(1)};
   EXPECT_EQ(result2.text, L"World");
   EXPECT_EQ(result2.information.fileOffset, 6);
   EXPECT_EQ(result2.information.fileBytes, 6);
 
-  auto result3 = block->getLine(2);
+  auto result3{block->getLine(2)};
   EXPECT_EQ(result3.text, L"Test");
   EXPECT_EQ(result3.information.fileOffset, 12);
   EXPECT_EQ(result3.information.fileBytes, 4);
@@ -66,7 +66,7 @@ TEST(FormattedDataWideTests, GetLine_ValidIndex_ReturnsCorrectLine)
 // an empty line here — a drift bug between the two hand-maintained mirror types.)
 TEST(FormattedDataWideTests, GetLine_OutOfBounds_ReturnsErrorLine)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
   LineDescriptorWide line{};
   line.fileOffset = 0;
@@ -77,16 +77,16 @@ TEST(FormattedDataWideTests, GetLine_OutOfBounds_ReturnsErrorLine)
   block->lines.push_back(line);
 
   // Request out of bounds index
-  auto result = block->getLine(10);
+  auto result{block->getLine(10)};
   EXPECT_TRUE(result.information.isErrorMessage);
   EXPECT_EQ(result.text, L"[ERROR: Invalid line index]");
 }
 
 TEST(FormattedDataWideTests, GetLine_EmptyBlock_ReturnsErrorLine)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
-  auto result = block->getLine(0);
+  auto result{block->getLine(0)};
   EXPECT_TRUE(result.information.isErrorMessage);
   EXPECT_EQ(result.text, L"[ERROR: Invalid line index]");
 }
@@ -97,7 +97,7 @@ TEST(FormattedDataWideTests, GetLine_EmptyBlock_ReturnsErrorLine)
 
 TEST(FormattedDataWideTests, GetFirstLine_WithLines_ReturnsFirstLine)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
   LineDescriptorWide line{};
   line.fileOffset = 100;
@@ -107,16 +107,16 @@ TEST(FormattedDataWideTests, GetFirstLine_WithLines_ReturnsFirstLine)
   block->textBuffer = L"FirstLine\0";
   block->lines.push_back(line);
 
-  auto result = block->getLine(0);
+  auto result{block->getLine(0)};
   EXPECT_EQ(result.text, L"FirstLine");
   EXPECT_EQ(result.information.fileOffset, 100);
 }
 
 TEST(FormattedDataWideTests, GetFirstLine_EmptyBlock_ReturnsErrorLine)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
-  auto result = block->getLine(0);
+  auto result{block->getLine(0)};
   EXPECT_TRUE(result.information.isErrorMessage);
 }
 
@@ -126,7 +126,7 @@ TEST(FormattedDataWideTests, GetFirstLine_EmptyBlock_ReturnsErrorLine)
 
 TEST(FormattedDataWideTests, GetLastLine_WithLines_ReturnsLastLine)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
   LineDescriptorWide line1{};
   line1.fileOffset = 0;
@@ -146,16 +146,16 @@ TEST(FormattedDataWideTests, GetLastLine_WithLines_ReturnsLastLine)
   block->textBuffer.push_back(L'\0');
   block->lines.push_back(line2);
 
-  auto result = block->lastLine();
+  auto result{block->lastLine()};
   EXPECT_EQ(result.text, L"Last");
   EXPECT_EQ(result.information.fileOffset, 6);
 }
 
 TEST(FormattedDataWideTests, GetLastLine_EmptyBlock_ReturnsEmptyLine)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
-  auto result = block->lastLine();
+  auto result{block->lastLine()};
   EXPECT_TRUE(result.text.empty());
 }
 
@@ -165,9 +165,9 @@ TEST(FormattedDataWideTests, GetLastLine_EmptyBlock_ReturnsEmptyLine)
 
 TEST(FormattedDataWideTests, GetRange_EmptyBlock_ReturnsZeros)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
-  auto range = block->range();
+  auto range{block->range()};
   EXPECT_EQ(range.start, 0);
   EXPECT_EQ(range.next, 0);
   EXPECT_TRUE(range.empty());
@@ -176,7 +176,7 @@ TEST(FormattedDataWideTests, GetRange_EmptyBlock_ReturnsZeros)
 
 TEST(FormattedDataWideTests, GetRange_SingleLine_ReturnsCorrectRange)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
   LineDescriptorWide line{};
   line.fileOffset = 100;
@@ -186,7 +186,7 @@ TEST(FormattedDataWideTests, GetRange_SingleLine_ReturnsCorrectRange)
   block->textBuffer = L"TestLine\n\0";
   block->lines.push_back(line);
 
-  auto range = block->range();
+  auto range{block->range()};
   EXPECT_EQ(range.start, 100);
   EXPECT_EQ(range.next, 110);  // 100 + 10
   EXPECT_TRUE(range.valid());
@@ -194,7 +194,7 @@ TEST(FormattedDataWideTests, GetRange_SingleLine_ReturnsCorrectRange)
 
 TEST(FormattedDataWideTests, GetRange_MultipleLines_ReturnsCorrectRange)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
   LineDescriptorWide line1{};
   line1.fileOffset = 50;
@@ -220,7 +220,7 @@ TEST(FormattedDataWideTests, GetRange_MultipleLines_ReturnsCorrectRange)
   block->textBuffer.append(L"Line3\0");
   block->lines.push_back(line3);
 
-  auto range = block->range();
+  auto range{block->range()};
   EXPECT_EQ(range.start, 50);
   EXPECT_EQ(range.next, 68);  // 50 + 6 + 6 + 6
   EXPECT_TRUE(range.valid());
@@ -232,22 +232,22 @@ TEST(FormattedDataWideTests, GetRange_MultipleLines_ReturnsCorrectRange)
 
 TEST(FormattedDataWideTests, ErrorBlock_CreatesBlockWithErrorMessage)
 {
-  auto block = FormattedBlockWide::errorBlock(L"Test error message");
+  auto block{FormattedBlockWide::errorBlock(L"Test error message")};
 
   ASSERT_FALSE(block->lines.empty());
   EXPECT_EQ(block->lines.size(), 1);
 
-  auto line = block->getLine(0);
+  auto line{block->getLine(0)};
   EXPECT_EQ(line.text, L"Test error message");
   EXPECT_TRUE(line.information.isErrorMessage);
 }
 
 TEST(FormattedDataWideTests, ErrorBlock_EmptyMessage_CreatesEmptyErrorBlock)
 {
-  auto block = FormattedBlockWide::errorBlock(L"");
+  auto block{FormattedBlockWide::errorBlock(L"")};
 
   ASSERT_FALSE(block->lines.empty());
-  auto line = block->getLine(0);
+  auto line{block->getLine(0)};
   EXPECT_TRUE(line.text.empty());
   EXPECT_TRUE(line.information.isErrorMessage);
 }
@@ -258,7 +258,7 @@ TEST(FormattedDataWideTests, ErrorBlock_EmptyMessage_CreatesEmptyErrorBlock)
 
 TEST(ByteRangeTests, Constructor_InitializesCorrectly)
 {
-  ByteRange range{100, 200};
+  const ByteRange range{.start = 100, .next = 200};
 
   EXPECT_EQ(range.start, 100);
   EXPECT_EQ(range.next, 200);
@@ -266,7 +266,7 @@ TEST(ByteRangeTests, Constructor_InitializesCorrectly)
 
 TEST(ByteRangeTests, DefaultConstructor_InitializesToZero)
 {
-  ByteRange range;
+  const ByteRange range;
 
   EXPECT_EQ(range.start, 0);
   EXPECT_EQ(range.next, 0);
@@ -274,28 +274,28 @@ TEST(ByteRangeTests, DefaultConstructor_InitializesToZero)
 
 TEST(ByteRangeTests, IsValid_EndGreaterThanStart_ReturnsTrue)
 {
-  ByteRange range{10, 20};
+  const ByteRange range{.start = 10, .next = 20};
   EXPECT_TRUE(range.valid());
   EXPECT_TRUE(range.valid());
 }
 
 TEST(ByteRangeTests, IsValid_EndEqualToStart_ReturnsTrue)
 {
-  ByteRange range{10, 10};
+  const ByteRange range{.start = 10, .next = 10};
   EXPECT_TRUE(range.empty());
   EXPECT_TRUE(range.valid());
 }
 
 TEST(ByteRangeTests, IsValid_EndLessThanStart_ReturnsFalse)
 {
-  ByteRange range{20, 10};
+  const ByteRange range{.start = 20, .next = 10};
   EXPECT_FALSE(range.empty());
   EXPECT_FALSE(range.valid());
 }
 
 TEST(ByteRangeTests, IsValid_BothZero_ReturnsTrue)
 {
-  ByteRange range{0, 0};
+  const ByteRange range{.start = 0, .next = 0};
   EXPECT_TRUE(range.empty());
   EXPECT_TRUE(range.valid());
 }
@@ -306,7 +306,7 @@ TEST(ByteRangeTests, IsValid_BothZero_ReturnsTrue)
 
 TEST(LineDescriptorWideTests, DefaultConstruction_InitializesToZero)
 {
-  LineDescriptorWide desc;
+  const LineDescriptorWide desc;
 
   EXPECT_EQ(desc.fileOffset, 0);
   EXPECT_EQ(desc.fileBytes, 0);
@@ -347,9 +347,9 @@ TEST(FormattedLineWideTests, Construction_StoresDataCorrectly)
   info.fileBytes = 10;
   info.isEndOfFile = true;
 
-  std::wstring_view text = L"Test Line";
+  const std::wstring_view text{L"Test Line"};
 
-  FormattedLineWide line{info, text};
+  const FormattedLineWide line{.information = info, .text = text};
 
   EXPECT_EQ(line.information.fileOffset, 42);
   EXPECT_EQ(line.information.fileBytes, 10);
@@ -359,7 +359,7 @@ TEST(FormattedLineWideTests, Construction_StoresDataCorrectly)
 
 TEST(FormattedLineWideTests, DefaultConstruction_EmptyText)
 {
-  FormattedLineWide line;
+  const FormattedLineWide line;
 
   EXPECT_TRUE(line.text.empty());
   EXPECT_EQ(line.information.fileOffset, 0);
@@ -371,15 +371,15 @@ TEST(FormattedLineWideTests, DefaultConstruction_EmptyText)
 
 TEST(FormattedDataWideStressTests, LargeBlock_1000Lines_AccessCorrectly)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
   // Add 1000 lines
-  for (int i = 0; i < 1000; ++i)
+  for (int i{0}; i < 1000; ++i)
   {
-    std::wstring lineText = L"Line " + std::to_wstring(i);
+    const std::wstring lineText{L"Line " + std::to_wstring(i)};
 
     LineDescriptorWide desc{};
-    desc.fileOffset = i * 10;
+    desc.fileOffset = static_cast<uint64_t>(i) * 10;
     desc.fileBytes = lineText.length() + 1;
     desc.bufferOffset = block->textBuffer.size();
     desc.lineLength = lineText.length();
@@ -391,25 +391,25 @@ TEST(FormattedDataWideStressTests, LargeBlock_1000Lines_AccessCorrectly)
   }
 
   // Verify first line
-  auto first = block->getLine(0);
+  auto first{block->getLine(0)};
   EXPECT_EQ(first.text, L"Line 0");
 
   // Verify middle line
-  auto middle = block->getLine(500);
+  auto middle{block->getLine(500)};
   EXPECT_EQ(middle.text, L"Line 500");
 
   // Verify last line
-  auto last = block->lastLine();
+  auto last{block->lastLine()};
   EXPECT_EQ(last.text, L"Line 999");
   EXPECT_TRUE(last.information.isEndOfFile);
 }
 
 TEST(FormattedDataWideStressTests, LongLines_HandledCorrectly)
 {
-  auto block = std::make_shared<FormattedBlockWide>();
+  auto block{std::make_shared<FormattedBlockWide>()};
 
   // Create line with 10000 characters
-  std::wstring longLine(10000, L'X');
+  const std::wstring longLine(10000, L'X');
 
   LineDescriptorWide desc{};
   desc.fileOffset = 0;
@@ -420,7 +420,7 @@ TEST(FormattedDataWideStressTests, LongLines_HandledCorrectly)
   block->textBuffer = longLine + L'\0';
   block->lines.push_back(desc);
 
-  auto result = block->getLine(0);
+  auto result{block->getLine(0)};
   EXPECT_EQ(result.text.length(), 10000);
   EXPECT_EQ(result.text[0], L'X');
   EXPECT_EQ(result.text[9999], L'X');

@@ -5,7 +5,7 @@
 std::string WinBookmarkStore::read() const
 {
   std::ifstream file{_bookmarksFilePath};
-  if (!file) return {};
+  if (!file) { return {}; }
   return {std::istreambuf_iterator<char>{file}, {}};
 }
 
@@ -18,7 +18,7 @@ void WinBookmarkStore::update(const std::function<std::string(std::string)>& tra
     OPEN_ALWAYS,
     FILE_ATTRIBUTE_NORMAL,
     nullptr)};
-  if (hFile == INVALID_HANDLE_VALUE) return;
+  if (hFile == INVALID_HANDLE_VALUE) { return; }
 
   LARGE_INTEGER sz{};
   GetFileSizeEx(hFile, &sz);

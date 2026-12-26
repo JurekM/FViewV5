@@ -120,7 +120,7 @@ void measurePairs(const Surface& surface, const std::vector<StatePair>& pairs, P
       const float distance{deltaE(simulateVision(first, vision), simulateVision(second, vision))};
       if (distance < MIN_STATE_DISTANCE)
       {
-        findings.push_back(PairFinding{pair, vision, distance});
+        findings.push_back(PairFinding{.pair = pair, .vision = vision, .distance = distance});
       }
     }
   }
@@ -151,26 +151,26 @@ std::vector<StatePair> mustDifferPairs()
     {
       if (!has(context, lineState))
       {
-        pairs.push_back(StatePair{context, with(context, lineState)});
+        pairs.push_back(StatePair{.first = context, .second = with(context, lineState)});
       }
     }
 
     const StateSet selected{with(context, ElementId::Selection)};
-    pairs.push_back(StatePair{context, selected});
+    pairs.push_back(StatePair{.first = context, .second = selected});
     if (!has(context, ElementId::Error))
     {
       const StateSet match{with(context, ElementId::SearchMatch)};
       const StateSet active{with(context, ElementId::SearchMatchActive)};
       const StateSet selectedMatch{with(match, ElementId::Selection)};
       const StateSet selectedActive{with(active, ElementId::Selection)};
-      pairs.push_back(StatePair{context, match});
-      pairs.push_back(StatePair{context, active});
-      pairs.push_back(StatePair{match, active});
-      pairs.push_back(StatePair{match, selectedMatch});
-      pairs.push_back(StatePair{active, selectedActive});
-      pairs.push_back(StatePair{selected, selectedMatch});
-      pairs.push_back(StatePair{selected, selectedActive});
-      pairs.push_back(StatePair{selectedMatch, selectedActive});
+      pairs.push_back(StatePair{.first = context, .second = match});
+      pairs.push_back(StatePair{.first = context, .second = active});
+      pairs.push_back(StatePair{.first = match, .second = active});
+      pairs.push_back(StatePair{.first = match, .second = selectedMatch});
+      pairs.push_back(StatePair{.first = active, .second = selectedActive});
+      pairs.push_back(StatePair{.first = selected, .second = selectedMatch});
+      pairs.push_back(StatePair{.first = selected, .second = selectedActive});
+      pairs.push_back(StatePair{.first = selectedMatch, .second = selectedActive});
     }
   }
   return pairs;
@@ -187,7 +187,7 @@ std::vector<StatePair> inkDifferPairs()
       const bool bothTakeMatches{!has(types[one], ElementId::Error) && !has(types[two], ElementId::Error)};
       for (const StateSet& overlays : overlaySets(bothTakeMatches))
       {
-        pairs.push_back(StatePair{types[one] | overlays, types[two] | overlays});
+        pairs.push_back(StatePair{.first = types[one] | overlays, .second = types[two] | overlays});
       }
     }
   }
@@ -227,7 +227,7 @@ SchemeReport checkScheme(const Surface& surface)
     const ResolvedStyle style{composeRaw(surface, states)};
     if (const float ratio{contrastRatio(style.foreground, style.background)}; ratio < MIN_TEXT_CONTRAST)
     {
-      report.contrast.push_back(ContrastFinding{states, ratio});
+      report.contrast.push_back(ContrastFinding{.states = states, .ratio = ratio});
     }
   }
 
@@ -242,11 +242,11 @@ SchemeReport checkScheme(const Surface& surface)
   const RgbColor current{composeRaw(surface, stateSet({ElementId::CurrentLine})).background};
   if (const float distance{deltaE(title, text)}; distance < MIN_STATE_DISTANCE)
   {
-    report.regions.push_back(RegionFinding{"text", distance});
+    report.regions.push_back(RegionFinding{.against = "text", .distance = distance});
   }
   if (const float distance{deltaE(title, current)}; distance < MIN_STATE_DISTANCE)
   {
-    report.regions.push_back(RegionFinding{"currentLine", distance});
+    report.regions.push_back(RegionFinding{.against = "currentLine", .distance = distance});
   }
   return report;
 }

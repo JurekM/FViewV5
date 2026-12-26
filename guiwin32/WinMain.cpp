@@ -18,6 +18,9 @@
 
 #pragma comment(lib, "version.lib")
 
+namespace
+{
+
 std::wstring getVersionString()
 {
   std::wstring version{L"File View version 5"};
@@ -55,8 +58,8 @@ std::string windowsVersion()
   info.dwOSVersionInfoSize = sizeof(info);
   if (const HMODULE ntdll{GetModuleHandleW(L"ntdll.dll")}; ntdll != nullptr)
   {
-    const auto getVersion{reinterpret_cast<RtlGetVersionFunction>(
-      reinterpret_cast<void*>(GetProcAddress(ntdll, "RtlGetVersion")))};
+    const auto getVersion{
+      reinterpret_cast<RtlGetVersionFunction>(GetProcAddress(ntdll, "RtlGetVersion"))};
     if (getVersion != nullptr && getVersion(&info) == 0)
     {
       return "Windows " + std::to_string(info.dwMajorVersion) + "." + std::to_string(info.dwMinorVersion)
@@ -66,6 +69,7 @@ std::string windowsVersion()
   return "Windows (version unknown)";
 }
 
+}  // namespace
 
 // Windows GUI entry point
 int WINAPI wWinMain(
@@ -77,6 +81,7 @@ int WINAPI wWinMain(
   (void)hPrevInstance;
 
   // Initialize COM (required for DirectWrite) - WIL RAII wrapper
+  // NOLINTNEXTLINE(hicpp-signed-bitwise): the API declares its flags as signed constants
   auto coInit{wil::CoInitializeEx(COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE)};
 
   // The command line first: --log-level must be known before the first line is written, and
@@ -127,7 +132,7 @@ int WINAPI wWinMain(
 
   if (commandLine.doRegister || commandLine.doUnregister)
   {
-    LSTATUS status{commandLine.doRegister ? fview::registerShellEntry() : fview::unregisterShellEntry()};
+    const LSTATUS status{commandLine.doRegister ? fview::registerShellEntry() : fview::unregisterShellEntry()};
     spdlog::default_logger()->flush();
     return static_cast<int>(status);
   }
@@ -164,7 +169,7 @@ int WINAPI wWinMain(
   mainWindow.openFileOnStartup(commandLine);
 
   // Message loop
-  bool normalExit{mainWindow.processMessages()};
+  const bool normalExit{mainWindow.processMessages()};
 
   SPDLOG_INFO("Exiting {}", normalExit ? "normally" : "with error");
 

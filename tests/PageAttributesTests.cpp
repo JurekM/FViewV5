@@ -333,7 +333,8 @@ TEST(PageAttributesTests, DriverRoundTrip_DevNamesNamesTheDefaultPrinter)
 
   const auto* devNames{static_cast<const DEVNAMES*>(GlobalLock(names.get()))};
   ASSERT_NE(devNames, nullptr);
-  const auto* text{reinterpret_cast<const wchar_t*>(devNames)};
+  // DEVNAMES is a header followed by its strings, at offsets counted in wchar_t from its start.
+  const auto* text{reinterpret_cast<const wchar_t*>(devNames)};  // NOLINT(*-reinterpret-cast)
   const size_t chars{GlobalSize(names.get()) / sizeof(wchar_t)};
 
   // The offsets are in CHARACTERS from the start of the structure. Writing them in bytes

@@ -36,7 +36,7 @@ public:
   /// like wrapping, character translation, etc. Probably we will clone it
   /// or make a specialized version for formatters (FormattingRequest ?).
   [[nodiscard]] virtual bool initialize(const ProcessingRequest& request) = 0;
-  
+
   /// @brief Get current options
   /// @details Returns defaults when called on freshly constructed instance.
   ///          Do NOT include runtime-injected options (those starting with '*').

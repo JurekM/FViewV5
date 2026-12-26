@@ -77,7 +77,7 @@ int FindBar::preferredHeight() const
   {
     return 0;
   }
-  RECT rect{0, 0, 0, TEMPLATE_HEIGHT_DU};
+  RECT rect{.left = 0, .top = 0, .right = 0, .bottom = TEMPLATE_HEIGHT_DU};
   MapDialogRect(_hwnd, &rect);
   return rect.bottom;
 }
@@ -191,7 +191,7 @@ INT_PTR CALLBACK FindBar::dialogProc(HWND hwnd, UINT msg,
   INT_PTR result{0};
 
   // Retrieve the FindBar pointer stored in DWLP_USER
-  FindBar* self{reinterpret_cast<FindBar*>(GetWindowLongPtr(hwnd, DWLP_USER))};
+  const FindBar* self{reinterpret_cast<FindBar*>(GetWindowLongPtr(hwnd, DWLP_USER))};
 
   SPDLOG_TRACE("MESSAGE: msg={}, wParam={}, lParam={}",
               fview::windowsMessageName(msg),

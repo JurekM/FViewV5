@@ -18,13 +18,13 @@ bool inRange(uint64_t value, const LineDescriptor& line)
 
 int compare(const void* left, const void* right)
 {
-  const auto& arg1 = *(static_cast<const LineDescriptor*>(left));
-  const auto& arg2 = *(static_cast<const LineDescriptor*>(right));
+  const auto& arg1{*(static_cast<const LineDescriptor*>(left))};
+  const auto& arg2{*(static_cast<const LineDescriptor*>(right))};
 
   if (const bool iskey1{arg1.bufferOffset == LineDescriptor::NOT_FOUND}; iskey1)
   {
     // "arg1" is the artifical key - check if it falls within arg2's range
-    const bool match = inRange(arg1.fileOffset, arg2);
+    const bool match{inRange(arg1.fileOffset, arg2)};
     return match ? 0 : arg1.fileOffset < arg2.fileOffset ? -1
       : 1;
   }
@@ -32,7 +32,7 @@ int compare(const void* left, const void* right)
   if (const bool iskey2{arg2.bufferOffset == LineDescriptor::NOT_FOUND}; iskey2)
   {
     // "arg2" is the artifical key - check if it falls within arg1's range
-    const bool match = inRange(arg2.fileOffset, arg1);
+    const bool match{inRange(arg2.fileOffset, arg1)};
     return match ? 0 : arg1.fileOffset < arg2.fileOffset ? -1
       : 1;
   }
@@ -85,7 +85,7 @@ LineCacheT<CharT>::LineIterator::LineIterator(const BlockMap& cache, uint64_t of
                               compare)};
       if (found)
       {
-        const LineDescriptor* lineDesc = static_cast<const LineDescriptor*>(found);
+        const LineDescriptor* lineDesc{static_cast<const LineDescriptor*>(found)};
         _currentLine = static_cast<size_t>(lineDesc - lines.data());
       }
       else
@@ -99,14 +99,14 @@ LineCacheT<CharT>::LineIterator::LineIterator(const BlockMap& cache, uint64_t of
 
 // Dereference operator - returns current line
 template <typename CharT>
-typename LineCacheT<CharT>::Line LineCacheT<CharT>::LineIterator::operator*() const
+LineCacheT<CharT>::Line LineCacheT<CharT>::LineIterator::operator*() const
 {
   return _biter == _blocks.end() ? Line{} : _biter->second->getLine(_currentLine);
 }
 
 // Pre-increment operator
 template <typename CharT>
-typename LineCacheT<CharT>::LineIterator& LineCacheT<CharT>::LineIterator::operator++()
+LineCacheT<CharT>::LineIterator& LineCacheT<CharT>::LineIterator::operator++()
 {
   if (_biter != _blocks.end())
   {
@@ -123,16 +123,16 @@ typename LineCacheT<CharT>::LineIterator& LineCacheT<CharT>::LineIterator::opera
 
 // Post-increment operator
 template <typename CharT>
-typename LineCacheT<CharT>::LineIterator LineCacheT<CharT>::LineIterator::operator++(int)
+LineCacheT<CharT>::LineIterator LineCacheT<CharT>::LineIterator::operator++(int)
 {
-  LineIterator temp = *this;
+  LineIterator temp{*this};
   ++(*this);
   return temp;
 }
 
 // Pre-decrement operator
 template <typename CharT>
-typename LineCacheT<CharT>::LineIterator& LineCacheT<CharT>::LineIterator::operator--()
+LineCacheT<CharT>::LineIterator& LineCacheT<CharT>::LineIterator::operator--()
 {
   if (_biter != _blocks.end() && 0 < _currentLine)
   {
@@ -169,9 +169,9 @@ typename LineCacheT<CharT>::LineIterator& LineCacheT<CharT>::LineIterator::opera
 
 // Post-decrement operator
 template <typename CharT>
-typename LineCacheT<CharT>::LineIterator LineCacheT<CharT>::LineIterator::operator--(int)
+LineCacheT<CharT>::LineIterator LineCacheT<CharT>::LineIterator::operator--(int)
 {
-  LineIterator temp = *this;
+  LineIterator temp{*this};
   --(*this);
   return temp;
 }
@@ -185,13 +185,13 @@ bool LineCacheT<CharT>::LineIterator::operator==(const LineIterator& other) cons
 
 // Find line containing specified file offset
 template <typename CharT>
-typename LineCacheT<CharT>::LineIterator LineCacheT<CharT>::find(uint64_t fileOffset) const
+LineCacheT<CharT>::LineIterator LineCacheT<CharT>::find(uint64_t fileOffset) const
 {
   return LineIterator{_blockCache, fileOffset, false};
 }
 
 template <typename CharT>
-typename LineCacheT<CharT>::LineIterator LineCacheT<CharT>::begin() const
+LineCacheT<CharT>::LineIterator LineCacheT<CharT>::begin() const
 {
   return LineIterator{_blockCache, 0ULL, true};
 }
@@ -223,7 +223,7 @@ bool LineCacheT<CharT>::hasLines(uint64_t position, size_t lines, bool backward)
   // Look for the offset in the cache
   auto iter{find(position)};
   auto blockIter{iter._biter};
-  size_t lineIndex = iter._currentLine;
+  size_t lineIndex{iter._currentLine};
 
   // Handle position at nextOffset boundary for backward requests
   if (backward && blockIter == _blockCache.end() && position == lastInfo.nextOffset())
@@ -240,7 +240,7 @@ bool LineCacheT<CharT>::hasLines(uint64_t position, size_t lines, bool backward)
   }
 
   // Count lines in first block (from lineIndex to end)
-  const auto& firstBlock = blockIter->second;
+  const auto& firstBlock{blockIter->second};
   size_t count{backward ? lineIndex : firstBlock->lines.size() - lineIndex};
 
   if (backward)
@@ -268,7 +268,7 @@ bool LineCacheT<CharT>::hasLines(uint64_t position, size_t lines, bool backward)
 
 // Add formatted block to cache with consecutive block management
 template <typename CharT>
-void LineCacheT<CharT>::addBlock(BlockPtr block)
+void LineCacheT<CharT>::addBlock(const BlockPtr& block)
 {
   if (!block || block->lines.empty())
   {
@@ -276,7 +276,7 @@ void LineCacheT<CharT>::addBlock(BlockPtr block)
   }
 
   // Get new block's offset range
-  ByteRange newBlockRange = block->range();
+  ByteRange newBlockRange{block->range()};
 
   // CASE 1: Empty cache - just add
   if (_blockCache.empty())
@@ -364,10 +364,10 @@ std::string LineCacheT<CharT>::takeChangeSummary()
 
   // "added 4 at front (57456 lines), evicted 5 blocks (71820 lines);
   //  now [6211351, 10405639) in 4 blocks, 57456 lines"
-  auto join = [](std::string& text, const std::string& part, const char* separator)
+  auto join{[](std::string& text, const std::string& part, const char* separator)
   {
     text += text.empty() ? part : separator + part;
-  };
+  }};
   std::string where{};
   if (0 < changes.atFront)
   {
@@ -435,9 +435,9 @@ void LineCacheT<CharT>::addBlocks(std::span<const BlockPtr> blocks)
                      });
   }
 
-  for (auto& block : ordered)
+  for (const auto& block : ordered)
   {
-    addBlock(std::move(block));
+    addBlock(block);
   }
 }
 
@@ -461,11 +461,11 @@ ByteRange LineCacheT<CharT>::cacheRange() const
     return {.start = 0, .next = 0};
   }
 
-  auto firstBlock = _blockCache.begin();
-  auto lastBlock = --_blockCache.end();
+  auto firstBlock{_blockCache.begin()};
+  auto lastBlock{--_blockCache.end()};
 
-  const ByteRange firstRange = firstBlock->second->range();
-  const ByteRange lastRange = lastBlock->second->range();
+  const ByteRange firstRange{firstBlock->second->range()};
+  const ByteRange lastRange{lastBlock->second->range()};
 
   return {.start = firstRange.start, .next = lastRange.next};
 }
@@ -495,7 +495,7 @@ bool LineCacheT<CharT>::overlapsAtFront(const ByteRange& cache, const ByteRange&
 
 // Handle case: new block is non-adjacent (clear cache)
 template <typename CharT>
-void LineCacheT<CharT>::handleNonAdjacentBlock(BlockPtr block)
+void LineCacheT<CharT>::handleNonAdjacentBlock(const BlockPtr& block)
 {
   // User jumped to different file location - old data is irrelevant
   _blockCache.clear();
@@ -521,13 +521,13 @@ void LineCacheT<CharT>::handleOverlapAtEnd(BlockPtr block, ByteRange newBlockRan
   }
 
   // Find blocks that overlap with new block
-  auto iter = _blockCache.upper_bound(newBlockRange.start);
+  auto iter{_blockCache.upper_bound(newBlockRange.start)};
   if (iter != _blockCache.begin())
   {
     --iter; // Go to block that might contain overlap
 
     // Remove overlapping lines from end of this block
-    auto& existingBlock = iter->second;
+    auto& existingBlock{iter->second};
     while (!existingBlock->lines.empty())
     {
       if (newBlockRange.start < existingBlock->lines.back().nextOffset())
@@ -549,11 +549,11 @@ void LineCacheT<CharT>::handleOverlapAtEnd(BlockPtr block, ByteRange newBlockRan
   }
 
   // Delete all blocks after the overlap point
-  auto deleteFrom = _blockCache.upper_bound(newBlockRange.start);
+  auto deleteFrom{_blockCache.upper_bound(newBlockRange.start)};
   _blockCache.erase(deleteFrom, _blockCache.end());
 
   // Add new block
-  _blockCache[newBlockRange.start] = block;
+  _blockCache[newBlockRange.start] = std::move(block);
   _totalLines = recomputeTotalLines();
   _errorBlocks = recomputeErrorBlocks();
 
@@ -566,7 +566,7 @@ void LineCacheT<CharT>::handleOverlapAtEnd(BlockPtr block, ByteRange newBlockRan
 
 // Handle case: new block overlaps at front (backward scroll)
 template <typename CharT>
-void LineCacheT<CharT>::handleOverlapAtFront(BlockPtr block, ByteRange newBlockRange)
+void LineCacheT<CharT>::handleOverlapAtFront(const BlockPtr& block, ByteRange newBlockRange)
 {
   {
     auto crange{cacheRange()};
@@ -592,16 +592,16 @@ void LineCacheT<CharT>::handleOverlapAtFront(BlockPtr block, ByteRange newBlockR
   }
 
   // Remove overlapping lines from front of existing blocks
-  auto iter = _blockCache.begin();
+  auto iter{_blockCache.begin()};
   while (iter != _blockCache.end())
   {
-    auto& existingBlock = iter->second;
-    bool modified = false;
+    auto& existingBlock{iter->second};
+    bool modified{false};
 
     // Remove lines that overlap with new block
     while (!existingBlock->lines.empty())
     {
-      const auto& firstLine = existingBlock->lines.front();
+      const auto& firstLine{existingBlock->lines.front()};
 
       if (firstLine.fileOffset < newBlockRange.next)
       {
@@ -622,12 +622,12 @@ void LineCacheT<CharT>::handleOverlapAtFront(BlockPtr block, ByteRange newBlockR
     else if (modified)
     {
       // Block was modified - need to re-key it with new first line offset
-      const uint64_t oldKey = iter->first;
-      const uint64_t newKey = existingBlock->lines.front().fileOffset;
+      const uint64_t oldKey{iter->first};
+      const uint64_t newKey{existingBlock->lines.front().fileOffset};
 
       if (oldKey != newKey)
       {
-        auto temp = existingBlock;
+        auto temp{existingBlock};
         iter = _blockCache.erase(iter);
         _blockCache[newKey] = temp;
         // Don't increment - we already advanced by erase
@@ -660,7 +660,7 @@ void LineCacheT<CharT>::handleOverlapAtFront(BlockPtr block, ByteRange newBlockR
 
 // Handle case: new block is adjacent or cache is empty (simple add)
 template <typename CharT>
-void LineCacheT<CharT>::handleAdjacentBlock(BlockPtr block)
+void LineCacheT<CharT>::handleAdjacentBlock(const BlockPtr& block)
 {
   const auto crange{cacheRange()};
   const auto brange{block->range()};

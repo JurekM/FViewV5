@@ -19,14 +19,14 @@ namespace
 
 const fview::style::Surface& displaySurface()
 {
-  static const fview::style::Surface surface{fview::style::createDefaultAppearance().display.body};
-  return surface;
+  static const fview::style::Surface SURFACE{fview::style::createDefaultAppearance().display.body};
+  return SURFACE;
 }
 
 const fview::style::Surface& pageSurface()
 {
-  static const fview::style::Surface surface{fview::style::createDefaultAppearance().page.body};
-  return surface;
+  static const fview::style::Surface SURFACE{fview::style::createDefaultAppearance().page.body};
+  return SURFACE;
 }
 
 SampleDocument displaySample()

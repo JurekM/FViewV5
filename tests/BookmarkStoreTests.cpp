@@ -10,8 +10,8 @@ namespace
 {
 void writeBookmarksFile(const std::filesystem::path& path, const std::string& content)
 {
-  std::ofstream f{path};
-  f << content;
+  std::ofstream file{path};
+  file << content;
 }
 }  // namespace
 
@@ -142,7 +142,7 @@ TEST(BookmarkStoreTests, Next_SkipsBookmarkAtFromOffset)
 
 TEST(BookmarkStoreTests, Load_ReadsBookmarksForCorrectPath)
 {
-  auto bookmarksPath = std::filesystem::temp_directory_path() / L"bm_test1.txt";
+  auto bookmarksPath{std::filesystem::temp_directory_path() / L"bm_test1.txt"};
   writeBookmarksFile(bookmarksPath,
     "C:\\logs\\server.log\n"
     "  1024\n"
@@ -164,7 +164,7 @@ TEST(BookmarkStoreTests, Load_ReadsBookmarksForCorrectPath)
 
 TEST(BookmarkStoreTests, Load_PersistenceOffWhenNotInFile)
 {
-  auto bookmarksPath = std::filesystem::temp_directory_path() / L"bm_test2.txt";
+  auto bookmarksPath{std::filesystem::temp_directory_path() / L"bm_test2.txt"};
   writeBookmarksFile(bookmarksPath, "C:\\other\\file.log\n  512\n");
 
   StdBookmarkStore store;
@@ -178,7 +178,7 @@ TEST(BookmarkStoreTests, Load_PersistenceOffWhenNotInFile)
 
 TEST(BookmarkStoreTests, Save_PreservesOtherEntries)
 {
-  auto bookmarksPath = std::filesystem::temp_directory_path() / L"bm_test3.txt";
+  auto bookmarksPath{std::filesystem::temp_directory_path() / L"bm_test3.txt"};
   writeBookmarksFile(bookmarksPath, "C:\\other\\file.log\n  512\n");
 
   StdBookmarkStore store;
@@ -196,7 +196,7 @@ TEST(BookmarkStoreTests, Save_PreservesOtherEntries)
 
 TEST(BookmarkStoreTests, SetPersistenceFalse_RemovesFileEntry)
 {
-  auto bookmarksPath = std::filesystem::temp_directory_path() / L"bm_test4.txt";
+  auto bookmarksPath{std::filesystem::temp_directory_path() / L"bm_test4.txt"};
   writeBookmarksFile(bookmarksPath, "C:\\logs\\server.log\n  1024\n");
 
   StdBookmarkStore store;
@@ -218,7 +218,7 @@ TEST(BookmarkStoreTests, SetPersistenceFalse_RemovesFileEntry)
 
 TEST(BookmarkStoreTests, SetPersistenceTrue_WritesMemoryToFile)
 {
-  auto bookmarksPath = std::filesystem::temp_directory_path() / L"bm_test5.txt";
+  auto bookmarksPath{std::filesystem::temp_directory_path() / L"bm_test5.txt"};
   std::filesystem::remove(bookmarksPath);
 
   StdBookmarkStore store;
@@ -245,7 +245,7 @@ TEST(BookmarkStoreTests, SetPersistenceTrue_WritesMemoryToFile)
 // covers the other order, where the tick's own save has nothing to write.
 TEST(BookmarkStoreTests, PersistenceOnFirst_ThenToggle_SurvivesReopen)
 {
-  auto bookmarksPath = std::filesystem::temp_directory_path() / L"bm_test6.txt";
+  auto bookmarksPath{std::filesystem::temp_directory_path() / L"bm_test6.txt"};
   std::filesystem::remove(bookmarksPath);
 
   {
@@ -299,7 +299,7 @@ TEST(BookmarkStoreTests, AddLines_AddsOnlyUnmarkedLines_AndNotifiesOnce)
 // With persistence on, a Mark All reaches the bookmarks file: set() alone never did.
 TEST(BookmarkStoreTests, AddLines_IsSavedWhenPersistenceIsOn)
 {
-  auto bookmarksPath = std::filesystem::temp_directory_path() / L"bm_test_addlines.txt";
+  auto bookmarksPath{std::filesystem::temp_directory_path() / L"bm_test_addlines.txt"};
   writeBookmarksFile(bookmarksPath, "");
 
   StdBookmarkStore store;

@@ -6,7 +6,7 @@ namespace
 /// Invalid input prints red so a malformed colour in the settings file is visible.
 fview::RgbColor colourOf(const std::string& hex)
 {
-  return fview::parseHexColor(hex).value_or(fview::RgbColor{255, 0, 0});
+  return fview::parseHexColor(hex).value_or(fview::RgbColor{.red = 255, .green = 0, .blue = 0});
 }
 
 }  // namespace
@@ -27,9 +27,9 @@ PrintRunStyle elementStyle(const style::Surface& surface, style::ElementId eleme
   // and enforceContrast() against paper white, which changes how pages LOOK and needs its
   // own test print. Only the bold/italic base moves here; colours are untouched.
   const style::ElementStyle& text{styleFor(surface, style::ElementId::Text)};
-  return {colourOf(style.foreground),
-          style.bold || text.bold || 700 <= surface.font.weight,
-          style.italic || text.italic || surface.font.italic};
+  return {.colour = colourOf(style.foreground),
+          .bold = style.bold || text.bold || 700 <= surface.font.weight,
+          .italic = style.italic || text.italic || surface.font.italic};
 }
 
 PrintRunStyle pickPrintStyle(const LineInformation& info,

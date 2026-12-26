@@ -20,10 +20,15 @@
 
 using namespace fview;
 
+namespace
+{
+
 template <typename CharT>
 class FormattedDataTypedTests : public ::testing::Test
 {
 };
+
+}  // namespace
 
 using BlockCharTypes = ::testing::Types<char, wchar_t>;
 TYPED_TEST_SUITE(FormattedDataTypedTests, BlockCharTypes);

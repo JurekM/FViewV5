@@ -14,10 +14,10 @@ namespace fview
 
 struct SearchMatch
 {
-  uint64_t lineOffset;    // fileOffset of the matching line (pass to gotoOffset)
-  uint64_t lineEnd;       // lineOffset + fileBytes — start of next line
-  size_t   byteStart;     // UTF-8 byte offset of match within FormattedLine::text
-  size_t   byteLength;    // byte length of match in the UTF-8 line text
+  uint64_t lineOffset{0};    // fileOffset of the matching line (pass to gotoOffset)
+  uint64_t lineEnd{0};       // lineOffset + fileBytes — start of next line
+  size_t   byteStart{0};     // UTF-8 byte offset of match within FormattedLine::text
+  size_t   byteLength{0};    // byte length of match in the UTF-8 line text
   size_t   wcharStart{0}; // UTF-16 code unit offset of match within the line
   size_t   wcharLength{0};// UTF-16 code unit count of match
 };

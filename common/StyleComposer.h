@@ -61,7 +61,7 @@ struct StyleRun
   /// The states `style` was composed from. Carried so a renderer that keys resources
   /// by StateSet -- the Win32 brush table does -- can index them directly instead of
   /// working out again which spans covered this run.
-  StateSet      states;
+  StateSet      states{};
 };
 
 /// @brief Split a line into uniformly styled runs and compose each.

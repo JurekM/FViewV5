@@ -54,10 +54,11 @@ public:
 
   Manager(const Manager&) = delete;
   Manager& operator=(const Manager&) = delete;
-  Manager(Manager&&) = default;
-  Manager& operator=(Manager&&) = default;
+  Manager(Manager&&) noexcept = default;
+  Manager& operator=(Manager&&) noexcept = default;
 
-  ~Manager()
+  // wait() throws only for a future with no shared state, and valid() rules that out.
+  ~Manager()  // NOLINT(bugprone-exception-escape)
   {
     if (_readFuture.valid())
     {
@@ -210,10 +211,10 @@ private:
 
   // Core components
   ReaderFactory _readerFactory{&Manager::createChunkReader};
-  std::unique_ptr<ChunkReader> _reader;
-  std::unique_ptr<Formatter> _formatter;
+  std::unique_ptr<ChunkReader> _reader{};
+  std::unique_ptr<Formatter> _formatter{};
 
-  // "false" reads jus the requested chunk.
+  // "false" reads just the requested chunk.
   // "true" automatically reads the next, higher offset, chunk.
   // Note "true" probably makes no sense for backward read, caller's responsibility.
   bool _isPrefetchEnabled{false};

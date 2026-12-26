@@ -7,6 +7,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -103,7 +104,7 @@ template <typename CharT>
     const auto& line{*iter};
     const uint64_t lineOffset{line.information.fileOffset};
 
-    if (lineOffset > selEnd.lineOffset)
+    if (selEnd.lineOffset < lineOffset)
     {
       break;
     }
@@ -133,8 +134,9 @@ template <typename CharT>
 [[nodiscard]] std::basic_string<CharT> getSelectionText(
   const LineCacheT<CharT>& cache, const SelectionStateT<CharT>& selection)
 {
-  static constexpr CharT CRLF[]{'\r', '\n', CharT{}};
-  return getSelectionText(cache, selection, std::basic_string_view<CharT>{CRLF, 2});
+  static constexpr std::array<CharT, 2> CRLF{CharT{'\r'}, CharT{'\n'}};
+  return getSelectionText(cache, selection,
+                          std::basic_string_view<CharT>{CRLF.data(), CRLF.size()});
 }
 
 }  // namespace fview

@@ -1,0 +1,28 @@
+---
+# The Windows GUI: the root configuration, less the checks the Win32 API defeats by design.
+# Each one below fires on how the API must be called, not on a choice made here, so a fix
+# would only wrap the same call in a different spelling.
+#
+# macro-usage, macro-to-enum: the resource headers are read by the resource compiler,
+#   which understands #define and nothing else, and Helpers.cpp defines the SDK's own
+#   message bases so its name tables compile.
+# pro-type-reinterpret-cast, performance-no-int-to-ptr: LPARAM and LONG_PTR carry
+#   pointers -- GetWindowLongPtr, a dialog's init parameter, WM_NOTIFY's NMHDR.
+# hicpp-no-array-decay: the API fills and reads fixed WCHAR buffers through pointers
+#   (GetModuleFileNameW's MAX_PATH, GetDlgItemTextW, DEVMODEW's dmFormName).
+# pro-type-union-access: DEVMODEW keeps its printer fields (paper, orientation, tray)
+#   in a union with the display ones, and dmFields says which the driver filled.
+# pro-type-const-cast: structures the API only reads to insert an item declare pszText as
+#   LPWSTR (TCITEMW, LVCOLUMNW), so a string literal reaches them through a cast.
+
+InheritParentConfig: true
+
+Checks: >
+  -cppcoreguidelines-macro-usage,
+  -cppcoreguidelines-macro-to-enum,
+  -modernize-macro-to-enum,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -performance-no-int-to-ptr,
+  -hicpp-no-array-decay,
+  -cppcoreguidelines-pro-type-union-access,
+  -cppcoreguidelines-pro-type-const-cast

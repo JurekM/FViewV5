@@ -15,188 +15,188 @@ using namespace fview;
 TEST(DisplayStyleTests, HexToColor_ValidBlack)
 {
   auto color{DisplayStyle::hexToColor("#000000")};
-  EXPECT_FLOAT_EQ(color.r, 0.0f);
-  EXPECT_FLOAT_EQ(color.g, 0.0f);
-  EXPECT_FLOAT_EQ(color.b, 0.0f);
+  EXPECT_FLOAT_EQ(color.r, 0.0F);
+  EXPECT_FLOAT_EQ(color.g, 0.0F);
+  EXPECT_FLOAT_EQ(color.b, 0.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_ValidWhite)
 {
   auto color{DisplayStyle::hexToColor("#FFFFFF")};
-  EXPECT_FLOAT_EQ(color.r, 1.0f);
-  EXPECT_FLOAT_EQ(color.g, 1.0f);
-  EXPECT_FLOAT_EQ(color.b, 1.0f);
+  EXPECT_FLOAT_EQ(color.r, 1.0F);
+  EXPECT_FLOAT_EQ(color.g, 1.0F);
+  EXPECT_FLOAT_EQ(color.b, 1.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_ValidRed)
 {
   auto color{DisplayStyle::hexToColor("#FF0000")};
-  EXPECT_FLOAT_EQ(color.r, 1.0f);
-  EXPECT_FLOAT_EQ(color.g, 0.0f);
-  EXPECT_FLOAT_EQ(color.b, 0.0f);
+  EXPECT_FLOAT_EQ(color.r, 1.0F);
+  EXPECT_FLOAT_EQ(color.g, 0.0F);
+  EXPECT_FLOAT_EQ(color.b, 0.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_ValidGreen)
 {
   auto color{DisplayStyle::hexToColor("#00FF00")};
-  EXPECT_FLOAT_EQ(color.r, 0.0f);
-  EXPECT_FLOAT_EQ(color.g, 1.0f);
-  EXPECT_FLOAT_EQ(color.b, 0.0f);
+  EXPECT_FLOAT_EQ(color.r, 0.0F);
+  EXPECT_FLOAT_EQ(color.g, 1.0F);
+  EXPECT_FLOAT_EQ(color.b, 0.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_ValidBlue)
 {
   auto color{DisplayStyle::hexToColor("#0000FF")};
-  EXPECT_FLOAT_EQ(color.r, 0.0f);
-  EXPECT_FLOAT_EQ(color.g, 0.0f);
-  EXPECT_FLOAT_EQ(color.b, 1.0f);
+  EXPECT_FLOAT_EQ(color.r, 0.0F);
+  EXPECT_FLOAT_EQ(color.g, 0.0F);
+  EXPECT_FLOAT_EQ(color.b, 1.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_ValidGray)
 {
   auto color{DisplayStyle::hexToColor("#808080")};
-  EXPECT_NEAR(color.r, 0.502f, 0.01f);  // 128/255 ≈ 0.502
-  EXPECT_NEAR(color.g, 0.502f, 0.01f);
-  EXPECT_NEAR(color.b, 0.502f, 0.01f);
+  EXPECT_NEAR(color.r, 0.502F, 0.01F);  // 128/255 ≈ 0.502
+  EXPECT_NEAR(color.g, 0.502F, 0.01F);
+  EXPECT_NEAR(color.b, 0.502F, 0.01F);
 }
 
 TEST(DisplayStyleTests, HexToColor_ValidOffWhite)
 {
   auto color{DisplayStyle::hexToColor("#F0F0F0")};
-  EXPECT_NEAR(color.r, 0.941f, 0.01f);
-  EXPECT_NEAR(color.g, 0.941f, 0.01f);
-  EXPECT_NEAR(color.b, 0.941f, 0.01f);
+  EXPECT_NEAR(color.r, 0.941F, 0.01F);
+  EXPECT_NEAR(color.g, 0.941F, 0.01F);
+  EXPECT_NEAR(color.b, 0.941F, 0.01F);
 }
 
 TEST(DisplayStyleTests, HexToColor_ValidOffBlack)
 {
   auto color{DisplayStyle::hexToColor("#080808")};
-  EXPECT_NEAR(color.r, 0.031f, 0.01f);
-  EXPECT_NEAR(color.g, 0.031f, 0.01f);
-  EXPECT_NEAR(color.b, 0.031f, 0.01f);
+  EXPECT_NEAR(color.r, 0.031F, 0.01F);
+  EXPECT_NEAR(color.g, 0.031F, 0.01F);
+  EXPECT_NEAR(color.b, 0.031F, 0.01F);
 }
 
 TEST(DisplayStyleTests, HexToColor_ValidCharcoal)
 {
   auto color{DisplayStyle::hexToColor("#0F0F0F")};
-  EXPECT_NEAR(color.r, 0.058f, 0.01f);
-  EXPECT_NEAR(color.g, 0.058f, 0.01f);
-  EXPECT_NEAR(color.b, 0.058f, 0.01f);
+  EXPECT_NEAR(color.r, 0.058F, 0.01F);
+  EXPECT_NEAR(color.g, 0.058F, 0.01F);
+  EXPECT_NEAR(color.b, 0.058F, 0.01F);
 }
 
 TEST(DisplayStyleTests, HexToColor_LowercaseHex)
 {
   auto color{DisplayStyle::hexToColor("#ff00ff")};
-  EXPECT_FLOAT_EQ(color.r, 1.0f);
-  EXPECT_FLOAT_EQ(color.g, 0.0f);
-  EXPECT_FLOAT_EQ(color.b, 1.0f);
+  EXPECT_FLOAT_EQ(color.r, 1.0F);
+  EXPECT_FLOAT_EQ(color.g, 0.0F);
+  EXPECT_FLOAT_EQ(color.b, 1.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_MixedCaseHex)
 {
   auto color{DisplayStyle::hexToColor("#FfAa00")};
-  EXPECT_FLOAT_EQ(color.r, 1.0f);
-  EXPECT_NEAR(color.g, 0.667f, 0.01f);  // AA/255 ≈ 0.667
-  EXPECT_FLOAT_EQ(color.b, 0.0f);
+  EXPECT_FLOAT_EQ(color.r, 1.0F);
+  EXPECT_NEAR(color.g, 0.667F, 0.01F);  // AA/255 ≈ 0.667
+  EXPECT_FLOAT_EQ(color.b, 0.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_InvalidFormat_NoHash)
 {
   auto color{DisplayStyle::hexToColor("FF0000")};
   // Invalid format returns RED
-  EXPECT_NEAR(color.r, 1.0f, 0.001f);
-  EXPECT_FLOAT_EQ(color.g, 0.0f);
-  EXPECT_FLOAT_EQ(color.b, 0.0f);
+  EXPECT_NEAR(color.r, 1.0F, 0.001F);
+  EXPECT_FLOAT_EQ(color.g, 0.0F);
+  EXPECT_FLOAT_EQ(color.b, 0.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_InvalidFormat_TooShort)
 {
   auto color{DisplayStyle::hexToColor("#FF00")};
   // Invalid format returns RED
-  EXPECT_NEAR(color.r, 1.0f, 0.001f);
-  EXPECT_FLOAT_EQ(color.g, 0.0f);
-  EXPECT_FLOAT_EQ(color.b, 0.0f);
+  EXPECT_NEAR(color.r, 1.0F, 0.001F);
+  EXPECT_FLOAT_EQ(color.g, 0.0F);
+  EXPECT_FLOAT_EQ(color.b, 0.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_InvalidFormat_TooLong)
 {
   auto color{DisplayStyle::hexToColor("#FF0000FF")};
   // Invalid format returns RED
-  EXPECT_NEAR(color.r, 1.0f, 0.001f);
-  EXPECT_FLOAT_EQ(color.g, 0.0f);
-  EXPECT_FLOAT_EQ(color.b, 0.0f);
+  EXPECT_NEAR(color.r, 1.0F, 0.001F);
+  EXPECT_FLOAT_EQ(color.g, 0.0F);
+  EXPECT_FLOAT_EQ(color.b, 0.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_InvalidFormat_BadCharacters)
 {
   auto color{DisplayStyle::hexToColor("#GGGGGG")};
   // Invalid format returns RED
-  EXPECT_NEAR(color.r, 1.0f, 0.001f);
-  EXPECT_FLOAT_EQ(color.g, 0.0f);
-  EXPECT_FLOAT_EQ(color.b, 0.0f);
+  EXPECT_NEAR(color.r, 1.0F, 0.001F);
+  EXPECT_FLOAT_EQ(color.g, 0.0F);
+  EXPECT_FLOAT_EQ(color.b, 0.0F);
 }
 
 TEST(DisplayStyleTests, HexToColor_EmptyString)
 {
   auto color{DisplayStyle::hexToColor("")};
   // Invalid format returns RED
-  EXPECT_NEAR(color.r, 1.0f, 0.001f);
-  EXPECT_FLOAT_EQ(color.g, 0.0f);
-  EXPECT_FLOAT_EQ(color.b, 0.0f);
+  EXPECT_NEAR(color.r, 1.0F, 0.001F);
+  EXPECT_FLOAT_EQ(color.g, 0.0F);
+  EXPECT_FLOAT_EQ(color.b, 0.0F);
 }
 
 TEST(DisplayStyleTests, ColorToHex_Black)
 {
-  D2D1_COLOR_F color{0.0f, 0.0f, 0.0f, 1.0f};
+  const D2D1_COLOR_F color{.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F};
   auto hex{DisplayStyle::colorToHex(color)};
   EXPECT_EQ(hex, "#000000");
 }
 
 TEST(DisplayStyleTests, ColorToHex_White)
 {
-  D2D1_COLOR_F color{1.0f, 1.0f, 1.0f, 1.0f};
+  const D2D1_COLOR_F color{.r = 1.0F, .g = 1.0F, .b = 1.0F, .a = 1.0F};
   auto hex{DisplayStyle::colorToHex(color)};
   EXPECT_EQ(hex, "#FFFFFF");
 }
 
 TEST(DisplayStyleTests, ColorToHex_Red)
 {
-  D2D1_COLOR_F color{1.0f, 0.0f, 0.0f, 1.0f};
+  const D2D1_COLOR_F color{.r = 1.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F};
   auto hex{DisplayStyle::colorToHex(color)};
   EXPECT_EQ(hex, "#FF0000");
 }
 
 TEST(DisplayStyleTests, ColorToHex_Green)
 {
-  D2D1_COLOR_F color{0.0f, 1.0f, 0.0f, 1.0f};
+  const D2D1_COLOR_F color{.r = 0.0F, .g = 1.0F, .b = 0.0F, .a = 1.0F};
   auto hex{DisplayStyle::colorToHex(color)};
   EXPECT_EQ(hex, "#00FF00");
 }
 
 TEST(DisplayStyleTests, ColorToHex_Blue)
 {
-  D2D1_COLOR_F color{0.0f, 0.0f, 1.0f, 1.0f};
+  const D2D1_COLOR_F color{.r = 0.0F, .g = 0.0F, .b = 1.0F, .a = 1.0F};
   auto hex{DisplayStyle::colorToHex(color)};
   EXPECT_EQ(hex, "#0000FF");
 }
 
 TEST(DisplayStyleTests, ColorToHex_Gray)
 {
-  D2D1_COLOR_F color{0.502f, 0.502f, 0.502f, 1.0f};  // 128/255
+  const D2D1_COLOR_F color{.r = 0.502F, .g = 0.502F, .b = 0.502F, .a = 1.0F};  // 128/255
   auto hex{DisplayStyle::colorToHex(color)};
   EXPECT_EQ(hex, "#808080");
 }
 
 TEST(DisplayStyleTests, ColorToHex_Magenta)
 {
-  D2D1_COLOR_F color{1.0f, 0.0f, 1.0f, 1.0f};
+  const D2D1_COLOR_F color{.r = 1.0F, .g = 0.0F, .b = 1.0F, .a = 1.0F};
   auto hex{DisplayStyle::colorToHex(color)};
   EXPECT_EQ(hex, "#FF00FF");
 }
 
 TEST(DisplayStyleTests, HexToColor_RoundTrip_Black)
 {
-  std::string original{"#000000"};
+  const std::string original{"#000000"};
   auto color{DisplayStyle::hexToColor(original)};
   auto hex{DisplayStyle::colorToHex(color)};
   EXPECT_EQ(hex, original);
@@ -204,7 +204,7 @@ TEST(DisplayStyleTests, HexToColor_RoundTrip_Black)
 
 TEST(DisplayStyleTests, HexToColor_RoundTrip_White)
 {
-  std::string original{"#FFFFFF"};
+  const std::string original{"#FFFFFF"};
   auto color{DisplayStyle::hexToColor(original)};
   auto hex{DisplayStyle::colorToHex(color)};
   EXPECT_EQ(hex, original);
@@ -212,25 +212,25 @@ TEST(DisplayStyleTests, HexToColor_RoundTrip_White)
 
 TEST(DisplayStyleTests, HexToColor_RoundTrip_CustomColor)
 {
-  std::string original{"#3A7FBB"};
+  const std::string original{"#3A7FBB"};
   auto color{DisplayStyle::hexToColor(original)};
   auto hex{DisplayStyle::colorToHex(color)};
   // Due to float precision and byte lambda bug, exact match not guaranteed
   // Just verify it's close (within 1-2 values per channel)
-  EXPECT_EQ(hex.length(), 7u);
+  EXPECT_EQ(hex.length(), 7U);
   EXPECT_EQ(hex[0], '#');
 }
 
 TEST(DisplayStyleTests, ColorToHex_RoundTrip)
 {
-  D2D1_COLOR_F original{0.25f, 0.5f, 0.75f, 1.0f};
+  const D2D1_COLOR_F original{.r = 0.25F, .g = 0.5F, .b = 0.75F, .a = 1.0F};
   auto hex{DisplayStyle::colorToHex(original)};
   auto color{DisplayStyle::hexToColor(hex)};
 
   // Due to byte lambda bug and quantization, allow larger tolerance
-  EXPECT_NEAR(color.r, original.r, 0.05f);
-  EXPECT_NEAR(color.g, original.g, 0.05f);
-  EXPECT_NEAR(color.b, original.b, 0.05f);
+  EXPECT_NEAR(color.r, original.r, 0.05F);
+  EXPECT_NEAR(color.g, original.g, 0.05F);
+  EXPECT_NEAR(color.b, original.b, 0.05F);
 }
 
 //=============================================================================
@@ -311,52 +311,52 @@ TEST(DisplayStyleTests, MapFontWeight_AboveMax_Clamped)
 
 TEST(DisplayStyleTests, UnmapFontWeight_Thin)
 {
-  int weight{DisplayStyle::unmapFontWeight(DWRITE_FONT_WEIGHT_THIN)};
+  const int weight{DisplayStyle::unmapFontWeight(DWRITE_FONT_WEIGHT_THIN)};
   EXPECT_EQ(weight, 100);
 }
 
 TEST(DisplayStyleTests, UnmapFontWeight_Normal)
 {
-  int weight{DisplayStyle::unmapFontWeight(DWRITE_FONT_WEIGHT_NORMAL)};
+  const int weight{DisplayStyle::unmapFontWeight(DWRITE_FONT_WEIGHT_NORMAL)};
   EXPECT_EQ(weight, 400);
 }
 
 TEST(DisplayStyleTests, UnmapFontWeight_Bold)
 {
-  int weight{DisplayStyle::unmapFontWeight(DWRITE_FONT_WEIGHT_BOLD)};
+  const int weight{DisplayStyle::unmapFontWeight(DWRITE_FONT_WEIGHT_BOLD)};
   EXPECT_EQ(weight, 700);
 }
 
 TEST(DisplayStyleTests, UnmapFontWeight_ExtraBlack)
 {
-  int weight{DisplayStyle::unmapFontWeight(DWRITE_FONT_WEIGHT_EXTRA_BLACK)};
+  const int weight{DisplayStyle::unmapFontWeight(DWRITE_FONT_WEIGHT_EXTRA_BLACK)};
   EXPECT_EQ(weight, 950);  // DWRITE_FONT_WEIGHT_EXTRA_BLACK is 950, not 1000
 }
 
 TEST(DisplayStyleTests, FontWeight_RoundTrip_Normal)
 {
-  int original{400};
+  const int original{400};
   auto mapped{DisplayStyle::mapFontWeight(original)};
-  int unmapped{DisplayStyle::unmapFontWeight(mapped)};
+  const int unmapped{DisplayStyle::unmapFontWeight(mapped)};
   EXPECT_EQ(unmapped, original);
 }
 
 TEST(DisplayStyleTests, FontWeight_RoundTrip_Bold)
 {
-  int original{700};
+  const int original{700};
   auto mapped{DisplayStyle::mapFontWeight(original)};
-  int unmapped{DisplayStyle::unmapFontWeight(mapped)};
+  const int unmapped{DisplayStyle::unmapFontWeight(mapped)};
   EXPECT_EQ(unmapped, original);
 }
 
 TEST(DisplayStyleTests, FontWeight_RoundTrip_AllStandardWeights)
 {
-  int weights[]{100, 200, 300, 400, 500, 600, 700, 800, 900, 950};  // 950, not 1000
+  const int weights[]{100, 200, 300, 400, 500, 600, 700, 800, 900, 950};  // 950, not 1000
 
-  for (int original : weights)
+  for (const int original : weights)
   {
     auto mapped{DisplayStyle::mapFontWeight(original)};
-    int unmapped{DisplayStyle::unmapFontWeight(mapped)};
+    const int unmapped{DisplayStyle::unmapFontWeight(mapped)};
     EXPECT_EQ(unmapped, original);
   }
 }
@@ -373,10 +373,11 @@ style::Appearance testAppearance()
   style::Appearance appearance{style::createDefaultAppearance()};
   style::Surface& body{appearance.display.body};
   body.font.family = "Courier New";
-  body.font.size   = 14.0f;
+  body.font.size   = 14.0F;
   body.font.weight = 700;
   styleFor(body, style::ElementId::Text) =
-    style::ElementStyle{"#FF0000", "#00FF00", false, false};
+    style::ElementStyle{.foreground = "#FF0000", .background = "#00FF00", .bold = false,
+                        .italic = false};
   return appearance;
 }
 }  // namespace
@@ -387,7 +388,7 @@ TEST(DisplayStyleTests, ApplySettings_FontIsTakenFromTheSurface)
   style.applySettings(testAppearance());
 
   EXPECT_EQ(style.getSurface().font.family, "Courier New");
-  EXPECT_FLOAT_EQ(style.getSurface().font.size, 14.0f);
+  EXPECT_FLOAT_EQ(style.getSurface().font.size, 14.0F);
   EXPECT_EQ(style.getSurface().font.weight, 700);
 }
 

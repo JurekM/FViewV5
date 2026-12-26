@@ -34,6 +34,7 @@ void MenuController::updateFormatMenuCheckmarks(const std::string& activeFormatt
   for (const auto& formatter : _formatterRegistry)
   {
     UINT flags{MF_BYCOMMAND};
+    // NOLINTNEXTLINE(hicpp-signed-bitwise): the API declares its flags as signed constants
     flags |= (formatter.id == activeFormatterName) ? MF_CHECKED : MF_UNCHECKED;
     CheckMenuItem(hMenu, formatter.commandId, flags);
   }
@@ -67,10 +68,10 @@ std::wstring MenuController::buildMruDisplayName(int index, const std::string& u
   constexpr size_t MAX_DISPLAY_LENGTH{60};
   if (MAX_DISPLAY_LENGTH < path.size())
   {
-    size_t lastSep{path.find_last_of(L"\\/")};
+    const size_t lastSep{path.find_last_of(L"\\/")};
     if (lastSep != std::wstring::npos)
     {
-      size_t prevSep{path.find_last_of(L"\\/ ", lastSep - 1)};
+      const size_t prevSep{path.find_last_of(L"\\/ ", lastSep - 1)};
       if (prevSep != std::wstring::npos)
       {
         path = L"…" + path.substr(prevSep);  // ...\parent\filename
@@ -89,7 +90,7 @@ void MenuController::buildMruMenu(const std::vector<std::string>& recentFiles)
 
   if (hFile)
   {
-    int count{GetMenuItemCount(hFile)};
+    const int count{GetMenuItemCount(hFile)};
     int mruPosition{-1};
 
     // Remove all MRU items from the menu starting at the end to keep indexes valid
@@ -97,7 +98,7 @@ void MenuController::buildMruMenu(const std::vector<std::string>& recentFiles)
     // if there are no files we have a single disabled item with ID_MRU_BASE.
     for (int position{count-1}; 0 <= position; --position)
     {
-      UINT id{GetMenuItemID(hFile, position)};
+      const UINT id{GetMenuItemID(hFile, position)};
       if (ID_MRU_BASE <= id && id < ID_MRU_LIMIT)
       {
         mruPosition = position;
@@ -116,10 +117,10 @@ void MenuController::buildMruMenu(const std::vector<std::string>& recentFiles)
       }
       else
       {
-        int limit{(std::min)(static_cast<int>(recentFiles.size()), ID_MRU_LIMIT - ID_MRU_BASE)};
+        const int limit{(std::min)(static_cast<int>(recentFiles.size()), ID_MRU_LIMIT - ID_MRU_BASE)};
         for (int index{0}; index < limit; ++index)
         {
-          std::wstring label{buildMruDisplayName(index, recentFiles[index])};
+          const std::wstring label{buildMruDisplayName(index, recentFiles[index])};
           InsertMenuW(hFile, mruPosition + index, MF_BYPOSITION | MF_STRING,
                       static_cast<UINT_PTR>(ID_MRU_BASE + index), label.c_str());
         }
@@ -149,7 +150,7 @@ void MenuController::onInitMenuPopup(HMENU hMenu, const PopupState& state,
   }
 
   const bool fileOpen{state.fileOpen};
-  UINT enabledState{static_cast<UINT>(fileOpen ? MF_BYCOMMAND | MF_ENABLED : MF_BYCOMMAND | MF_GRAYED)};
+  const UINT enabledState{static_cast<UINT>(fileOpen ? MF_BYCOMMAND | MF_ENABLED : MF_BYCOMMAND | MF_GRAYED)};
 
   if (hMenu == GetSubMenu(hMenuBar, 0))  // File menu
   {

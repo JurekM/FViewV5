@@ -90,7 +90,7 @@ void applySessionLogLevel();
 /// @brief Help > Detailed Logging, for this session only. On: debug. Off: the level the
 /// session started at, or info if that was itself debug or finer, since "off" has to
 /// change something. Logs the switch, so a log shows where its detail starts and stops.
-void setDetailedLogging(bool on);
+void setDetailedLogging(bool enabled);
 
 /// @brief The path openSessionLog() opened; empty before it runs or if it failed.
 [[nodiscard]] const std::filesystem::path& sessionLogPath();

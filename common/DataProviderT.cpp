@@ -207,7 +207,7 @@ void DataProviderT<CharT>::requestData(const DataRequest& request)
 
 // Get file metadata
 template <typename CharT>
-typename DataProviderT<CharT>::FileMetadata DataProviderT<CharT>::getFileMetadata() const
+DataProviderT<CharT>::FileMetadata DataProviderT<CharT>::getFileMetadata() const
 {
   const std::lock_guard lock(_dataMutex);
   SPDLOG_TRACE("metadata file={} size={} valid={}", _metadata.filePath, _metadata.fileSize, _metadata.isValid);
@@ -216,7 +216,7 @@ typename DataProviderT<CharT>::FileMetadata DataProviderT<CharT>::getFileMetadat
 
 // Get completed data
 template <typename CharT>
-typename DataProviderT<CharT>::DataResult DataProviderT<CharT>::getData()
+DataProviderT<CharT>::DataResult DataProviderT<CharT>::getData()
 {
   const std::lock_guard lock(_dataMutex);
 
@@ -264,149 +264,30 @@ void DataProviderT<CharT>::workerThread()
 
   while (_running)
   {
-    bool needRestart{false};
-    bool haveRequest{false};
-    bool haveFormatter{false};
-    bool haveOptions{false};
-
-    DataRequest request{};
-    uint64_t generation{0};  // _jumpGeneration when this pass took its request
-
+    std::optional<WorkerPass> pass{takeWork()};
+    if (!pass)
     {
-      std::unique_lock lock(_dataMutex);
-
-      // Wait until there is something to do or shutdown. A queued request counts on its own:
-      // this loop takes one request per pass, and a burst queued while it was busy sets the
-      // flag only once -- waiting on the flag alone left the rest queued, and each later
-      // request woke the worker to serve the oldest one (seen with F2 held down).
-      _dataCV.wait(lock, [this]
-                   {
-                     return !_running || _wakeupRequested || !_requestQueue.empty();
-                   });
-
-      SPDLOG_TRACE("wakeup running={} wakeupRequested={} eraseResults={} newFormatter={} newOptions={} requests={} newFile={}",
-                  _running.load(), _wakeupRequested, _mustEraseResults, _newFormatterName,
-                  _newFormatterOptions.size(), _requestQueue.size(), _newFilePath);
-
-      // Exit immediately if shutting down
-      if (!_running)
-      {
-        break;
-      }
-
-      _wakeupRequested = false;
-
-      if (_mustEraseResults)
-      {
-        _mustEraseResults = false;
-        _resultQueue.clear();
-      }
-
-      if (_newFileSet)
-      {
-        needRestart = true;
-        _newFileSet = false;
-        _filePath = std::move(_newFilePath);
-        _newFilePath.clear();
-        _lastError.clear();
-        request.lines = 200;
-      }
-
-      // On startup we will set formatter and options before a file is opened.
-      // In that case we still have empty file path so cannot open it.
-      if (!_newFormatterName.empty())
-      {
-        haveFormatter = true;
-        _formatterName = std::move(_newFormatterName);
-        _newFormatterName.clear();
-      }
-
-      // The same rule here: a new formatter replaces the options, an options-only update
-      // merges into them. Replacing on an options-only update is what lost every saved
-      // option but the autowrap pair, and the next file opened built its formatter from
-      // that: tab width 4 where the settings said 2.
-      if (!_newFormatterOptions.empty())
-      {
-        haveOptions = true;
-        if (haveFormatter)
-        {
-          _formatterOptions = std::move(_newFormatterOptions);
-        }
-        else
-        {
-          for (auto& [key, value] : _newFormatterOptions)
-          {
-            _formatterOptions[key] = std::move(value);
-          }
-        }
-        _newFormatterOptions.clear();
-      }
-
-      if (!_requestQueue.empty() && _requestQueue.front())
-      {
-        haveRequest = true;
-        request = std::move(*_requestQueue.front());
-        _requestQueue.pop_front();
-        _activeRequest = request;
-      }
-      generation = _jumpGeneration;
+      break;
     }
 
-    if (_running && needRestart)
+    // A new file restarts the Manager with the pass's request, which covers the formatter,
+    // the options and the read.
+    if (_running && pass->newFile)
     {
-      // No more reading of the current file
-      _manager.stop();
-      // Remove all queued results
-      while (_manager.hasMore())
-      {
-        _manager.getNext();
-      }
-
-      if (!_filePath.empty())
-      {
-        SPDLOG_DEBUG("manager::start: path={} reader={} format={} offset={} bytes={} lines={}",
-                    _filePath, "auto", _formatterName, request.position, request.bytes, request.lines);
-
-        auto info{_manager.start(_filePath, "auto", _formatterName, _formatterOptions, request.position, request.bytes, request.lines)};
-        // The display's reader and formatter: the ones that explain what the user sees.
-        // Search, print and export build their own, logged at debug by Manager::start().
-        SPDLOG_INFO("Display: {} reader, {} bytes, formatter {} with {}",
-                    _manager.inputType(), info.fileSize, _formatterName, effectiveOptions());
-        _metadata.filePath = _filePath;
-        _metadata.fileSize = info.fileSize;
-        _metadata.isValid = info.exists;
-        _metadata.message = info.errorMessage;
-      }
-      else
-      {
-        SPDLOG_DEBUG("manager::close: no file");
-        _metadata = {};
-      }
-
-      notifyEvent(NotifyEvent::FileOpened);
-      haveRequest = false;
-      haveFormatter = false;
-      haveOptions = false;
+      openFile(pass->request);
+      pass->haveRequest = false;
+      pass->haveFormatter = false;
+      pass->haveOptions = false;
     }
 
-    if (_running && (haveFormatter || haveOptions))
+    if (_running && (pass->haveFormatter || pass->haveOptions))
     {
-      SPDLOG_DEBUG("manager::setFormatter: formater={}:{} options={}:{}", haveFormatter, _formatterName, haveOptions, _formatterOptions.size());
-      _manager.setFormatter(haveFormatter ? _formatterName : "", _formatterOptions);
-      // A new formatter is a user's switch; new options alone are mostly autowrap
-      // following a resize, which happens every few seconds while the user drags.
-      if (haveFormatter)
-      {
-        SPDLOG_INFO("Display: formatter {} with {}", _formatterName, effectiveOptions());
-      }
-      else
-      {
-        SPDLOG_DEBUG("Display: formatter {} options now {}", _formatterName, effectiveOptions());
-      }
+      applyFormatter(pass->haveFormatter, pass->haveOptions);
     }
 
-    if (_running && haveRequest)
+    if (_running && pass->haveRequest)
     {
+      const DataRequest& request{pass->request};
       SPDLOG_DEBUG("manager->restart: offset={} bytes={} lines={} direction={}",
                   request.position, request.bytes, request.lines, static_cast<int>(request.direction));
       _manager.restart(request.position, request.bytes, request.lines, request.direction);
@@ -414,63 +295,7 @@ void DataProviderT<CharT>::workerThread()
 
     if (_running && _manager.hasMore())
     {
-      unsigned addedLines{0};
-      auto data{std::make_shared<DataResult>()};
-      data->request = request;
-      for (auto& block : _manager.getNext())
-      {
-        addedLines += static_cast<unsigned>(block ? block->lines.size() : 0U);
-
-        if (block)
-        {
-          SPDLOG_TRACE("got block with {} lines, total lines={}", block->lines.size(), addedLines);
-        }
-
-        // Convert to the GUI's block type (identity for UTF-8 consumers)
-        if (block && !block->lines.empty())
-        {
-          data->blocks.emplace_back(_convert(block));
-          const auto& back(data->blocks.back());
-          const auto& first{*back->lines.begin()};
-          const auto& last{*--back->lines.end()};
-          SPDLOG_TRACE("block: lines={} "
-                      "FIRST: range=({},{}) bytes={} buffer=({},{}) chars={} eof={} incomplete={} truncated={}"
-                      " LAST: range=({},{}) bytes={} buffer=({},{}) chars={} eof={} incomplete={} truncated={}",
-                      block->lines.size(),
-                      first.fileOffset, first.nextOffset(), first.fileBytes,
-                      first.bufferOffset, (first.bufferOffset + first.lineLength), first.lineLength, first.isEndOfFile, first.isIncomplete, first.isTruncated,
-                      last.fileOffset, last.nextOffset(), last.fileBytes,
-                      last.bufferOffset, (last.bufferOffset + last.lineLength), last.lineLength, last.isEndOfFile, last.isIncomplete, last.isTruncated);
-        }
-      }
-
-      bool superseded{false};
-      if (!data->blocks.empty())
-      {
-        auto info{_manager.info()};
-        {
-          const std::lock_guard lock(_dataMutex);
-          // A jump arrived while this was read: the view has left, and delivering it would
-          // start the cache over at the old place.
-          superseded = generation != _jumpGeneration;
-          if (superseded)
-          {
-            SPDLOG_DEBUG("result for offset={} dropped: a jump arrived while it was read",
-                         request.position);
-          }
-          else
-          {
-            _resultQueue.emplace_back(std::move(data));
-          }
-          _metadata.fileSize = info.fileSize;
-        }
-      }
-
-      if (_running && addedLines != 0 && !superseded)
-      {
-        SPDLOG_DEBUG("DataReady lines={}", addedLines);
-        notifyEvent(NotifyEvent::DataReady);
-      }
+      readAndDeliver(pass->request, pass->generation);
     }
 
     {
@@ -482,6 +307,217 @@ void DataProviderT<CharT>::workerThread()
   }
 
   SPDLOG_DEBUG("exit");
+}
+
+template <typename CharT>
+std::optional<typename DataProviderT<CharT>::WorkerPass> DataProviderT<CharT>::takeWork()
+{
+  std::unique_lock lock(_dataMutex);
+
+  // Wait until there is something to do or shutdown. A queued request counts on its own:
+  // this loop takes one request per pass, and a burst queued while it was busy sets the
+  // flag only once -- waiting on the flag alone left the rest queued, and each later
+  // request woke the worker to serve the oldest one (seen with F2 held down).
+  _dataCV.wait(lock, [this]
+               {
+                 return !_running || _wakeupRequested || !_requestQueue.empty();
+               });
+
+  SPDLOG_TRACE("wakeup running={} wakeupRequested={} eraseResults={} newFormatter={} newOptions={} requests={} newFile={}",
+              _running.load(), _wakeupRequested, _mustEraseResults, _newFormatterName,
+              _newFormatterOptions.size(), _requestQueue.size(), _newFilePath);
+
+  if (!_running)
+  {
+    return std::nullopt;
+  }
+
+  _wakeupRequested = false;
+  WorkerPass pass{};
+
+  if (_mustEraseResults)
+  {
+    _mustEraseResults = false;
+    _resultQueue.clear();
+  }
+
+  if (_newFileSet)
+  {
+    pass.newFile = true;
+    _newFileSet = false;
+    _filePath = std::move(_newFilePath);
+    _newFilePath.clear();
+    _lastError.clear();
+    pass.request.lines = 200;
+  }
+
+  takeFormatterChanges(pass);
+
+  // A queued request replaces the new file's default one, as it always has.
+  if (!_requestQueue.empty() && _requestQueue.front())
+  {
+    pass.haveRequest = true;
+    pass.request = std::move(*_requestQueue.front());
+    _requestQueue.pop_front();
+    _activeRequest = pass.request;
+  }
+  pass.generation = _jumpGeneration;
+  return pass;
+}
+
+template <typename CharT>
+void DataProviderT<CharT>::takeFormatterChanges(WorkerPass& pass)
+{
+  // On startup we will set formatter and options before a file is opened.
+  // In that case we still have empty file path so cannot open it.
+  if (!_newFormatterName.empty())
+  {
+    pass.haveFormatter = true;
+    _formatterName = std::move(_newFormatterName);
+    _newFormatterName.clear();
+  }
+
+  // The same rule here: a new formatter replaces the options, an options-only update
+  // merges into them. Replacing on an options-only update is what lost every saved
+  // option but the autowrap pair, and the next file opened built its formatter from
+  // that: tab width 4 where the settings said 2.
+  if (!_newFormatterOptions.empty())
+  {
+    pass.haveOptions = true;
+    if (pass.haveFormatter)
+    {
+      _formatterOptions = std::move(_newFormatterOptions);
+    }
+    else
+    {
+      for (auto& [key, value] : _newFormatterOptions)
+      {
+        _formatterOptions[key] = std::move(value);
+      }
+    }
+    _newFormatterOptions.clear();
+  }
+}
+
+template <typename CharT>
+void DataProviderT<CharT>::openFile(const DataRequest& request)
+{
+  // No more reading of the current file
+  _manager.stop();
+  // Remove all queued results
+  while (_manager.hasMore())
+  {
+    _manager.getNext();
+  }
+
+  if (!_filePath.empty())
+  {
+    SPDLOG_DEBUG("manager::start: path={} reader={} format={} offset={} bytes={} lines={}",
+                _filePath, "auto", _formatterName, request.position, request.bytes, request.lines);
+
+    auto info{_manager.start(_filePath, "auto", _formatterName, _formatterOptions, request.position, request.bytes, request.lines)};
+    // The display's reader and formatter: the ones that explain what the user sees.
+    // Search, print and export build their own, logged at debug by Manager::start().
+    SPDLOG_INFO("Display: {} reader, {} bytes, formatter {} with {}",
+                _manager.inputType(), info.fileSize, _formatterName, effectiveOptions());
+    _metadata.filePath = _filePath;
+    _metadata.fileSize = info.fileSize;
+    _metadata.isValid = info.exists;
+    _metadata.message = info.errorMessage;
+  }
+  else
+  {
+    SPDLOG_DEBUG("manager::close: no file");
+    _metadata = {};
+  }
+
+  notifyEvent(NotifyEvent::FileOpened);
+}
+
+template <typename CharT>
+void DataProviderT<CharT>::applyFormatter(bool newFormatter, bool newOptions)
+{
+  SPDLOG_DEBUG("manager::setFormatter: formater={}:{} options={}:{}", newFormatter, _formatterName, newOptions, _formatterOptions.size());
+  _manager.setFormatter(newFormatter ? _formatterName : "", _formatterOptions);
+  // A new formatter is a user's switch; new options alone are mostly autowrap
+  // following a resize, which happens every few seconds while the user drags.
+  if (newFormatter)
+  {
+    SPDLOG_INFO("Display: formatter {} with {}", _formatterName, effectiveOptions());
+  }
+  else
+  {
+    SPDLOG_DEBUG("Display: formatter {} options now {}", _formatterName, effectiveOptions());
+  }
+}
+
+template <typename CharT>
+void DataProviderT<CharT>::readAndDeliver(const DataRequest& request, uint64_t generation)
+{
+  auto data{std::make_shared<DataResult>()};
+  data->request = request;
+  const unsigned addedLines{convertBlocks(*data)};
+
+  bool superseded{false};
+  if (!data->blocks.empty())
+  {
+    auto info{_manager.info()};
+    {
+      const std::lock_guard lock(_dataMutex);
+      // A jump arrived while this was read: the view has left, and delivering it would
+      // start the cache over at the old place.
+      superseded = generation != _jumpGeneration;
+      if (superseded)
+      {
+        SPDLOG_DEBUG("result for offset={} dropped: a jump arrived while it was read",
+                     request.position);
+      }
+      else
+      {
+        _resultQueue.emplace_back(std::move(data));
+      }
+      _metadata.fileSize = info.fileSize;
+    }
+  }
+
+  if (_running && addedLines != 0 && !superseded)
+  {
+    SPDLOG_DEBUG("DataReady lines={}", addedLines);
+    notifyEvent(NotifyEvent::DataReady);
+  }
+}
+
+template <typename CharT>
+unsigned DataProviderT<CharT>::convertBlocks(DataResult& data)
+{
+  unsigned addedLines{0};
+  for (auto& block : _manager.getNext())
+  {
+    addedLines += static_cast<unsigned>(block ? block->lines.size() : 0U);
+
+    if (block)
+    {
+      SPDLOG_TRACE("got block with {} lines, total lines={}", block->lines.size(), addedLines);
+    }
+
+    // Convert to the GUI's block type (identity for UTF-8 consumers)
+    if (block && !block->lines.empty())
+    {
+      data.blocks.emplace_back(_convert(block));
+      const auto& back(data.blocks.back());
+      [[maybe_unused]] const auto& first{*back->lines.begin()};  // read only by SPDLOG_TRACE
+      [[maybe_unused]] const auto& last{*--back->lines.end()};
+      SPDLOG_TRACE("block: lines={} "
+                  "FIRST: range=({},{}) bytes={} buffer=({},{}) chars={} eof={} incomplete={} truncated={}"
+                  " LAST: range=({},{}) bytes={} buffer=({},{}) chars={} eof={} incomplete={} truncated={}",
+                  block->lines.size(),
+                  first.fileOffset, first.nextOffset(), first.fileBytes,
+                  first.bufferOffset, (first.bufferOffset + first.lineLength), first.lineLength, first.isEndOfFile, first.isIncomplete, first.isTruncated,
+                  last.fileOffset, last.nextOffset(), last.fileBytes,
+                  last.bufferOffset, (last.bufferOffset + last.lineLength), last.lineLength, last.isEndOfFile, last.isIncomplete, last.isTruncated);
+    }
+  }
+  return addedLines;
 }
 
 // Set error message

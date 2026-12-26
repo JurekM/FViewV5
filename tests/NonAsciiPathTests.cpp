@@ -66,7 +66,6 @@ std::string readFile(const std::filesystem::path& path)
   std::ifstream file{path, std::ios::binary};
   return {std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
 }
-}  // namespace
 
 class NonAsciiPathTests : public ::testing::Test
 {
@@ -88,6 +87,8 @@ protected:
 
   std::filesystem::path _dir{};
 };
+
+}  // namespace
 
 TEST_F(NonAsciiPathTests, Manager_OpensAndReadsNonAsciiFileNames)
 {
@@ -150,6 +151,7 @@ TEST_F(NonAsciiPathTests, CliExport_WritesNonAsciiOutputPath)
   ASSERT_TRUE(started.exists) << started.errorMessage;
 
   {
+    // NOLINTNEXTLINE(hicpp-signed-bitwise): the standard library declares openmode signed
     std::ofstream out{utf8(output), std::ios::binary | std::ios::trunc};
     ASSERT_TRUE(out.is_open());
     const ExportResult result{exportRange(manager, {}, out)};

@@ -159,8 +159,38 @@ public:
   void shutdown();
 
 private:
-  /// @brief Worker thread function - processes file requests
+  /// What one pass of the worker took from the shared state, under the lock.
+  struct WorkerPass
+  {
+    DataRequest request{};
+    uint64_t generation{0};  ///< _jumpGeneration when the pass took its request
+    bool newFile{false};
+    bool haveRequest{false};
+    bool haveFormatter{false};
+    bool haveOptions{false};
+  };
+
+  /// @brief Worker thread function - processes file requests, one pass at a time
   void workerThread();
+
+  /// @brief Wait for work, then take it: the new file, formatter and options, and the next
+  /// request. Empty when the provider is shutting down.
+  [[nodiscard]] std::optional<WorkerPass> takeWork();
+
+  /// @brief Take a new formatter or new options into the provider's own (lock held).
+  void takeFormatterChanges(WorkerPass& pass);
+
+  /// @brief Stop reading the current file and start the new one, or close it when there is none.
+  void openFile(const DataRequest& request);
+
+  /// @brief Give the Manager the formatter and options the pass took.
+  void applyFormatter(bool newFormatter, bool newOptions);
+
+  /// @brief Read what the request needs, and deliver it unless a jump made it obsolete.
+  void readAndDeliver(const DataRequest& request, uint64_t generation);
+
+  /// @brief Convert every block Manager returned into the result; the lines they hold.
+  unsigned convertBlocks(DataResult& data);
 
   /// @brief Wake up the worker thread
   void wakeup();
@@ -176,7 +206,7 @@ private:
   void setError(const std::string& message);
 
   // Block conversion hook (worker thread only)
-  BlockConverter _convert;
+  BlockConverter _convert{};
 
   // Notification target (set once by the GUI before use, like the old HWND)
   WorkerNotifier* _notifier{nullptr};

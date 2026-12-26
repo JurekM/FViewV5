@@ -20,11 +20,11 @@ namespace fview
 
 struct AppPaths
 {
-  std::filesystem::path settingsFile;   // settings.json
-  std::filesystem::path bookmarksFile;  // bookmarks.txt
+  std::filesystem::path settingsFile{};   // settings.json
+  std::filesystem::path bookmarksFile{};  // bookmarks.txt
   /// colors.json: the current colours, beside settings.json (ColorSchemes.h). Named schemes
   /// are the .colors files in the same folder.
-  std::filesystem::path colorsFile;
+  std::filesystem::path colorsFile{};
 };
 
 /// @brief Resolve the platform's settings/bookmarks file paths (see above).

@@ -4,10 +4,7 @@
 #include "DataProvider.h"
 #include "Helpers.h"
 
-DataProvider::DataProvider()
-  : _core{[](const fview::FormattedBlockPtr& block) { return fview::convertToWide(block); }}
-{
-}
+DataProvider::DataProvider() = default;
 
 void DataProvider::setNotifyWindow(HWND hWnd)
 {
@@ -33,7 +30,8 @@ void DataProvider::requestData(const DataRequest& request)
 DataProvider::FileMetadata DataProvider::getFileMetadata() const
 {
   const auto metadata{_core.getFileMetadata()};
-  return {metadata.fileSize, fview::m2w(metadata.filePath), fview::m2w(metadata.message), metadata.isValid};
+  return {.fileSize = metadata.fileSize, .filePath = fview::m2w(metadata.filePath),
+          .message = fview::m2w(metadata.message), .isValid = metadata.isValid};
 }
 
 DataProvider::DataResult DataProvider::getData()
@@ -53,5 +51,6 @@ void DataProvider::shutdown()
 
 DataProvider::Core::DataRequest DataProvider::toCore(const DataRequest& request)
 {
-  return {request.position, request.lines, request.bytes, request.direction};
+  return {.position = request.position, .lines = request.lines, .bytes = request.bytes,
+          .direction = request.direction};
 }

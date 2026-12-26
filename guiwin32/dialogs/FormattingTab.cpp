@@ -15,9 +15,9 @@ using namespace fview;
 
 namespace
 {
-constexpr int COLUMN_WIDTH_NAME = 150;
-constexpr int COLUMN_WIDTH_VALUE = 200;
-std::map<unsigned, std::string> names
+constexpr int COLUMN_WIDTH_NAME{150};
+constexpr int COLUMN_WIDTH_VALUE{200};
+const std::map<unsigned, std::string> NOTIFICATION_NAMES
 {
 {LVN_BEGINDRAG           ,"LVN_BEGINDRAG"          },
 {LVN_BEGINLABELEDITA     ,"LVN_BEGINLABELEDITA"    },
@@ -80,9 +80,11 @@ std::map<unsigned, std::string> names
 };
 std::string getNotificationName(unsigned code)
 {
-  auto it = names.find(code);
-  if (it != names.end())
+  auto it{NOTIFICATION_NAMES.find(code)};
+  if (it != NOTIFICATION_NAMES.end())
+  {
     return it->second;
+  }
   return "Unknown";
 }
 }
@@ -146,7 +148,7 @@ INT_PTR FormattingTab::handleMessage(UINT message, WPARAM wParam, LPARAM lParam)
 
   case WM_NOTIFY:
   {
-    NMHDR* pNmhdr{reinterpret_cast<NMHDR*>(lParam)};
+    const NMHDR* pNmhdr{reinterpret_cast<NMHDR*>(lParam)};
     if (pNmhdr->idFrom == IDC_OPTIONS_LISTVIEW)
     {
       SPDLOG_TRACE("WM_NOTIFY {} code={} {}", reinterpret_cast<void*>(pNmhdr->hwndFrom), pNmhdr->code, getNotificationName(pNmhdr->code));
@@ -156,7 +158,7 @@ INT_PTR FormattingTab::handleMessage(UINT message, WPARAM wParam, LPARAM lParam)
       if (LVN_KEYDOWN == pNmhdr->code &&
           VK_F2 == reinterpret_cast<NMLVKEYDOWN*>(lParam)->wVKey)
       {
-        int selectedItem{ListView_GetNextItem(_hOptionsListView, -1, LVNI_SELECTED)};
+        const int selectedItem{ListView_GetNextItem(_hOptionsListView, -1, LVNI_SELECTED)};
         if (0 <= selectedItem)
         {
           startEditingSubItem(selectedItem, 1);
@@ -165,8 +167,8 @@ INT_PTR FormattingTab::handleMessage(UINT message, WPARAM wParam, LPARAM lParam)
       }
       if (NM_DBLCLK == pNmhdr->code)
       {
-        int selectedItem{ListView_GetNextItem(_hOptionsListView, -1, LVNI_SELECTED)};
-        if (selectedItem >= 0)
+        const int selectedItem{ListView_GetNextItem(_hOptionsListView, -1, LVNI_SELECTED)};
+        if (0 <= selectedItem)
         {
           startEditingSubItem(selectedItem, 1);
           return TRUE;
@@ -325,7 +327,7 @@ void FormattingTab::onFormatterChanged()
   saveCurrentFormatterOptions();
 
   // Get new formatter selection
-  int index{ComboBox_GetCurSel(_hFormatterCombo)};
+  const int index{ComboBox_GetCurSel(_hFormatterCombo)};
   std::string newFormatter{"text"};
   if (index == 1)
   {
@@ -361,14 +363,14 @@ std::wstring FormattingTab::formatOptionName(const std::string& optionKey)
 
   // Capitalize first letter of each word
   bool capitalizeNext{true};
-  for (char& c : nameStr)
+  for (char& ch : nameStr)
   {
-    if (capitalizeNext && std::isalpha(static_cast<unsigned char>(c)))
+    if (capitalizeNext && std::isalpha(static_cast<unsigned char>(ch)))
     {
-      c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+      ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
       capitalizeNext = false;
     }
-    else if (c == ' ')
+    else if (ch == ' ')
     {
       capitalizeNext = true;
     }
@@ -381,7 +383,7 @@ std::wstring FormattingTab::formatValueForDisplay(const std::string& value, std:
 {
   if (type == "bool")
   {
-    bool boolVal{fview::convert<bool>(value, false)};
+    const bool boolVal{fview::convert<bool>(value, false)};
     return boolVal ? L"Yes" : L"No";
   }
   return m2w(value);
@@ -399,10 +401,10 @@ void FormattingTab::startEditingSubItem(int row, int col)
   ListView_GetSubItemRect(_hOptionsListView, row, col, LVIR_BOUNDS, &rect);
 
   // Get current value
-  std::string optionKey{_currentOptions[row].first};
+  const std::string optionKey{_currentOptions[row].first};
   auto [name, type] = fview::optionNames::splitOptionName(optionKey);
-  std::string currentValue{_currentOptions[row].second};
-  std::wstring displayValue{formatValueForDisplay(currentValue, type)};
+  const std::string currentValue{_currentOptions[row].second};
+  const std::wstring displayValue{formatValueForDisplay(currentValue, type)};
 
   _hEditControl = createEditControl(rect, displayValue);
   if (_hEditControl)
@@ -426,27 +428,27 @@ void FormattingTab::finishEditing()
   }
 
   // Get edited text
-  int length{GetWindowTextLength(_hEditControl)};
+  const int length{GetWindowTextLength(_hEditControl)};
   std::wstring newValueWide(length + 1, 0);
   GetWindowText(_hEditControl, newValueWide.data(), length + 1);
   newValueWide.resize(length);
 
-  std::string optionKey{_currentOptions[_editRow].first};
+  const std::string optionKey{_currentOptions[_editRow].first};
   auto [name, type] = fview::optionNames::splitOptionName(optionKey);
-  std::string oldValue{_currentOptions[_editRow].second};
+  const std::string oldValue{_currentOptions[_editRow].second};
 
   std::string finalValue;
 
   if (type == "bool")
   {
-    bool oldBool{fview::convert<bool>(oldValue, false)};
-    bool newBool{fview::convert<bool>(newValueWide, oldBool)};
+    const bool oldBool{fview::convert<bool>(oldValue, false)};
+    const bool newBool{fview::convert<bool>(newValueWide, oldBool)};
     finalValue = newBool ? "true" : "false";
   }
   else if (type == "int")
   {
-    int oldInt{fview::convert<int>(oldValue, 0)};
-    int newInt{fview::convert<int>(newValueWide, oldInt)};
+    const int oldInt{fview::convert<int>(oldValue, 0)};
+    const int newInt{fview::convert<int>(newValueWide, oldInt)};
     finalValue = std::to_string(newInt);
   }
   else  // type == "str"
@@ -521,7 +523,7 @@ void FormattingTab::destroyEditControl(HWND edit)
     RemoveWindowSubclass(edit, editSubclassProc, 0);
     DestroyWindow(edit);
   }
-} 
+}
 
 LRESULT CALLBACK FormattingTab::editSubclassProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR subclassId, DWORD_PTR refData)
 {

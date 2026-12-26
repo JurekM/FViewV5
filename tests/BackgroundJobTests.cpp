@@ -22,7 +22,7 @@ public:
   {
     return _cancelRequested;
   }
-  void setError(const std::string& e) { _error = e; }
+  void setError(const std::string& error) { _error = error; }
 };
 }
 

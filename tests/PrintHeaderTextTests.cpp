@@ -9,15 +9,15 @@ namespace
 {
 PlaceholderValues sampleValues()
 {
-  PlaceholderValues v{};
-  v.filePath   = "/home/jm/docs/report.txt";
-  v.fileName   = "report.txt";
-  v.directory  = "/home/jm/docs";
-  v.date       = "2026-08-15";
-  v.time       = "14:30";
-  v.page       = 42;
-  v.totalPages = 128;
-  return v;
+  PlaceholderValues values{};
+  values.filePath   = "/home/jm/docs/report.txt";
+  values.fileName   = "report.txt";
+  values.directory  = "/home/jm/docs";
+  values.date       = "2026-08-15";
+  values.time       = "14:30";
+  values.page       = 42;
+  values.totalPages = 128;
+  return values;
 }
 }  // namespace
 
@@ -31,10 +31,10 @@ TEST(PrintHeaderTextTests, AllSevenPlaceholdersExpand)
 
 TEST(PrintHeaderTextTests, UnknownTotal_ExpandsToQuestionMark)
 {
-  PlaceholderValues v{sampleValues()};
-  v.totalPages = 0;
+  PlaceholderValues values{sampleValues()};
+  values.totalPages = 0;
 
-  EXPECT_EQ("Page 42 of ?", expandPlaceholders("Page {page} of {pages}", v));
+  EXPECT_EQ("Page 42 of ?", expandPlaceholders("Page {page} of {pages}", values));
 }
 
 TEST(PrintHeaderTextTests, UnknownPlaceholder_IsLeftAlone)
@@ -55,56 +55,56 @@ TEST(PrintHeaderTextTests, EmptyTemplate_StaysEmpty)
 
 TEST(PrintHeaderTextTests, NoMarkers_AllTextIsLeftAligned)
 {
-  const HeaderSections s{splitSections("just a header")};
+  const HeaderSections sections{splitSections("just a header")};
 
-  EXPECT_EQ("just a header", s.left);
-  EXPECT_EQ("", s.center);
-  EXPECT_EQ("", s.right);
+  EXPECT_EQ("just a header", sections.left);
+  EXPECT_EQ("", sections.center);
+  EXPECT_EQ("", sections.right);
 }
 
 TEST(PrintHeaderTextTests, ThreeSections_SplitOnTheirMarkers)
 {
-  const HeaderSections s{splitSections("{LEFT}name{CENTER}title{RIGHT}page 1")};
+  const HeaderSections sections{splitSections("{LEFT}name{CENTER}title{RIGHT}page 1")};
 
-  EXPECT_EQ("name", s.left);
-  EXPECT_EQ("title", s.center);
-  EXPECT_EQ("page 1", s.right);
+  EXPECT_EQ("name", sections.left);
+  EXPECT_EQ("title", sections.center);
+  EXPECT_EQ("page 1", sections.right);
 }
 
 TEST(PrintHeaderTextTests, TextBeforeFirstMarker_GoesLeft)
 {
-  const HeaderSections s{splitSections("lead{RIGHT}tail")};
+  const HeaderSections sections{splitSections("lead{RIGHT}tail")};
 
-  EXPECT_EQ("lead", s.left);
-  EXPECT_EQ("", s.center);
-  EXPECT_EQ("tail", s.right);
+  EXPECT_EQ("lead", sections.left);
+  EXPECT_EQ("", sections.center);
+  EXPECT_EQ("tail", sections.right);
 }
 
 TEST(PrintHeaderTextTests, OnlyCentre_LeavesTheOthersEmpty)
 {
-  const HeaderSections s{splitSections("{CENTER}middle")};
+  const HeaderSections sections{splitSections("{CENTER}middle")};
 
-  EXPECT_EQ("", s.left);
-  EXPECT_EQ("middle", s.center);
-  EXPECT_EQ("", s.right);
+  EXPECT_EQ("", sections.left);
+  EXPECT_EQ("middle", sections.center);
+  EXPECT_EQ("", sections.right);
 }
 
 TEST(PrintHeaderTextTests, ValueContainingLaterPlaceholderText_IsNotRewritten)
 {
-  PlaceholderValues v{sampleValues()};
-  v.fileName = "report {page}.txt";  // Value contains literal text matching a later placeholder
+  PlaceholderValues values{sampleValues()};
+  values.fileName = "report {page}.txt";  // Value contains literal text matching a later placeholder
 
   EXPECT_EQ("report {page}.txt",
-            expandPlaceholders("{filename}", v));
+            expandPlaceholders("{filename}", values));
 }
 
 TEST(PrintHeaderTextTests, ValueContainingEarlierPlaceholderText_IsLeftAlone)
 {
-  PlaceholderValues v{sampleValues()};
-  v.fileName = "has {filepath} in it";  // Value contains literal text matching an earlier placeholder
+  PlaceholderValues values{sampleValues()};
+  values.fileName = "has {filepath} in it";  // Value contains literal text matching an earlier placeholder
 
   EXPECT_EQ("has {filepath} in it",
-            expandPlaceholders("{filename}", v));
+            expandPlaceholders("{filename}", values));
 }
 
 TEST(PrintHeaderTextTests, UnterminatedBraceAtEndOfInput_IsCopiedLiterally)

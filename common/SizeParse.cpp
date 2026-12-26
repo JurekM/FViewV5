@@ -27,15 +27,15 @@ std::string_view trim(std::string_view text)
 uint64_t unitMultiplier(std::string_view unit)
 {
   std::string lower{};
-  for (const char c : unit)
+  for (const char ch : unit)
   {
-    lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+    lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(ch))));
   }
   if (lower.empty() || lower == "b")    { return 1; }
-  if (lower == "k" || lower == "kb")    { return 1ULL << 10; }
-  if (lower == "m" || lower == "mb")    { return 1ULL << 20; }
-  if (lower == "g" || lower == "gb")    { return 1ULL << 30; }
-  if (lower == "t" || lower == "tb")    { return 1ULL << 40; }
+  if (lower == "k" || lower == "kb")    { return 1ULL << 10U; }
+  if (lower == "m" || lower == "mb")    { return 1ULL << 20U; }
+  if (lower == "g" || lower == "gb")    { return 1ULL << 30U; }
+  if (lower == "t" || lower == "tb")    { return 1ULL << 40U; }
   return 0;
 }
 }  // namespace

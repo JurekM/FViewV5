@@ -79,7 +79,7 @@ private:
   [[nodiscard]] bool validateOptions(QString& error) const;
   void accept() override;  // commits widget state into _working, then QDialog::accept()
 
-  fview::Settings _working;
+  fview::Settings _working{};
   QTabWidget* _tabs{nullptr};
   QComboBox* _defaultFormatter{nullptr};
   QCheckBox* _autowrap{nullptr};

@@ -20,6 +20,8 @@
 #include <QTimer>
 #include <QUrl>
 
+#include <array>
+
 #include <AppPaths.h>
 #include <FormatterOptionsImpl.h>
 #ifndef NDEBUG
@@ -295,14 +297,17 @@ void MainWindow::createMenus()
   viewMenu->addSeparator();
   auto* formatterGroup{new QActionGroup{this}};
   formatterGroup->setExclusive(true);
-  const struct
+  struct FormatterItem
   {
-    const char* id;
-    const char* label;
-    QKeySequence shortcut;
-  } formatters[]{{.id = "text", .label = "&Text", .shortcut = QKeySequence{Qt::CTRL | Qt::SHIFT | Qt::Key_T}},
-                 {.id = "hex", .label = "&Hex Dump", .shortcut = QKeySequence{Qt::CTRL | Qt::SHIFT | Qt::Key_H}},
-                 {.id = "strings", .label = "&Strings", .shortcut = QKeySequence{Qt::CTRL | Qt::SHIFT | Qt::Key_S}}};
+    const char* id{nullptr};
+    const char* label{nullptr};
+    QKeySequence shortcut{};
+  };
+  const std::array<FormatterItem, 3> formatters{{
+    {.id = "text", .label = "&Text", .shortcut = QKeySequence{Qt::CTRL | Qt::SHIFT | Qt::Key_T}},
+    {.id = "hex", .label = "&Hex Dump", .shortcut = QKeySequence{Qt::CTRL | Qt::SHIFT | Qt::Key_H}},
+    {.id = "strings", .label = "&Strings", .shortcut = QKeySequence{Qt::CTRL | Qt::SHIFT | Qt::Key_S}},
+  }};
   for (const auto& formatter : formatters)
   {
     QAction* action{viewMenu->addAction(tr(formatter.label))};
@@ -336,19 +341,19 @@ void MainWindow::createMenus()
   _gutterAction->setCheckable(true);
   _gutterAction->setChecked(_settings.layout.display.showGutter);
   connect(_gutterAction, &QAction::toggled, this,
-          [this](bool on)
+          [this](bool checked)
           {
-            _settings.layout.display.showGutter = on;
-            _contentView->setShowGutter(on);
+            _settings.layout.display.showGutter = checked;
+            _contentView->setShowGutter(checked);
             persistSettings();
           });
   _showTitlesAction = viewMenu->addAction(tr("Show &Titles"));
   _showTitlesAction->setCheckable(true);
   _showTitlesAction->setChecked(_settings.layout.display.showTitles);
   connect(_showTitlesAction, &QAction::toggled, this,
-          [this](bool on)
+          [this](bool checked)
           {
-            _settings.layout.display.showTitles = on;
+            _settings.layout.display.showTitles = checked;
             persistSettings();
             applyTitles();
           });
@@ -404,7 +409,7 @@ void MainWindow::createMenus()
   QAction* detailedLogAction{helpMenu->addAction(tr("&Detailed Logging"))};
   detailedLogAction->setCheckable(true);
   detailedLogAction->setChecked(fview::isDetailedLogging());
-  connect(detailedLogAction, &QAction::toggled, this, [](bool on) { fview::setDetailedLogging(on); });
+  connect(detailedLogAction, &QAction::toggled, this, [](bool checked) { fview::setDetailedLogging(checked); });
   helpMenu->addAction(tr("Open &Log Folder"), this, &MainWindow::onHelpOpenLog);
 #ifndef NDEBUG
   // Debug only: every --fault-at fault off (checked) or back on. Nothing already cached
@@ -1463,7 +1468,7 @@ void MainWindow::onFilePageSetup()
   persistSettings();
 }
 
-void MainWindow::onJobNotified(int event, quint64 a, quint64 b, void* /*payload*/)
+void MainWindow::onJobNotified(int event, quint64 first, quint64 second, void* /*payload*/)
 {
   // The job objects are kept alive rather than reset on Done: this slot runs on the GUI
   // thread via a queued connection, but the notification came from the worker, and
@@ -1473,20 +1478,20 @@ void MainWindow::onJobNotified(int event, quint64 a, quint64 b, void* /*payload*
   switch (static_cast<fview::NotifyEvent>(event))
   {
   case fview::NotifyEvent::ExportProgress:
-    _jobProgress = fview::jobProgressText(fview::JobKind::Export, a, b);
+    _jobProgress = fview::jobProgressText(fview::JobKind::Export, first, second);
     updateStatusBar();
     break;
 
   case fview::NotifyEvent::ExportDone:
     setStatusMessage(QString::fromStdString(fview::exportDoneMessage(
-      a != 0, _exportJob ? _exportJob->getLinesWritten() : 0,
+      first != 0, _exportJob ? _exportJob->getLinesWritten() : 0,
       _exportJob ? _exportJob->getError() : std::string{},
       _exportJob ? _exportJob->readErrors() : fview::ReadErrorTally{})));
     finishedJob();
     break;
 
   case fview::NotifyEvent::PrintProgress:
-    _jobProgress = fview::jobProgressText(fview::JobKind::Print, a, b);
+    _jobProgress = fview::jobProgressText(fview::JobKind::Print, first, second);
     updateStatusBar();
     break;
 
@@ -1498,7 +1503,7 @@ void MainWindow::onJobNotified(int event, quint64 a, quint64 b, void* /*payload*
     // getPagesRendered() is safe to read here: the worker set it before postDone(), and this
     // slot runs on the GUI thread after that.
     setStatusMessage(QString::fromStdString(fview::printDoneMessage(
-      a != 0, _printJob ? _printJob->getPagesRendered() : 0,
+      first != 0, _printJob ? _printJob->getPagesRendered() : 0,
       _printJob ? _printJob->getError() : std::string{},
       _printJob ? _printJob->readErrors() : fview::ReadErrorTally{})));
     finishedJob();

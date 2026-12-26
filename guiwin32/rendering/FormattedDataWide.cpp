@@ -29,13 +29,13 @@ FormattedBlockWidePtr convertToWide(const FormattedBlockPtr& utf8Block)
   {
     // Get the UTF-8 line text using the backend's getLine method
     // This gives us a string_view into the UTF-8 buffer
-    const auto utf8LineView = std::string_view{
+    const auto utf8LineView{std::string_view{
       utf8Block->textBuffer.data() + utf8LineDesc.bufferOffset,
       utf8LineDesc.lineLength
-    };
+    }};
 
     // Convert this line to UTF-16
-    std::wstring wideLine{m2w(utf8LineView)};
+    const std::wstring wideLine{m2w(utf8LineView)};
 
     // Create wide line descriptor
     LineDescriptorWide wideLineDesc{};

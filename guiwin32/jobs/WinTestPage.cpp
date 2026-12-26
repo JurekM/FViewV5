@@ -55,6 +55,7 @@ constexpr int COMB_LABEL_COLUMNS{22};
 
 [[nodiscard]] int millimetresToPixels(float millimetres, int dpi)
 {
+  // NOLINTNEXTLINE(bugprone-incorrect-roundings): a length, never negative
   const int px{static_cast<int>((millimetres * static_cast<float>(dpi) / MM_PER_INCH) + 0.5F)};
   return 1 < px ? px : 1;
 }
@@ -145,7 +146,7 @@ void drawWidthComb(HDC hdc, const PrintElements& elements)
   const std::string indent{numberIndent(elements.layout.linesPerPage)};
   const std::wstring heading{
     fview::m2w(indent + "line width comb - same ink, same pass, width is the only variable:")};
-  elements.paintBodyLine(hdc, fview::FormattedLineWide{fview::LineInformation{}, heading},
+  elements.paintBodyLine(hdc, fview::FormattedLineWide{.information = {}, .text = heading},
                          firstRow, false);
 
   const int lengthPx{millimetresToPixels(COMB_LENGTH_MM, elements.dpiX)};
@@ -160,7 +161,7 @@ void drawWidthComb(HDC hdc, const PrintElements& elements)
                              / static_cast<double>(0 < elements.dpiX ? elements.dpiX : 1)};
     const std::wstring label{fview::m2w(indent + "  " + std::to_string(width) + " px = "
                                         + std::to_string(millimetres).substr(0, 5) + " mm")};
-    elements.paintBodyLine(hdc, fview::FormattedLineWide{fview::LineInformation{}, label}, row,
+    elements.paintBodyLine(hdc, fview::FormattedLineWide{.information = {}, .text = label}, row,
                            false);
 
     // Vertically centred in its own row, so the segments sit on an even ladder and two
@@ -234,17 +235,17 @@ bool printTestPage(HWND owner,
   // The unprintable border. Left and top are the offset itself; right and bottom are what
   // is left over once the printable area is placed, which is NOT generally the same figure.
   facts.minimum = fview::Margins{
-    pixelsToInches(elements.hwOffsetXPx, elements.dpiX),
-    pixelsToInches(elements.hwOffsetYPx, elements.dpiY),
-    pixelsToInches(elements.paperWidthPx - elements.hwOffsetXPx - elements.printableWidthPx,
-                   elements.dpiX),
-    pixelsToInches(elements.paperHeightPx - elements.hwOffsetYPx - elements.printableHeightPx,
-                   elements.dpiY)};
+    .left = pixelsToInches(elements.hwOffsetXPx, elements.dpiX),
+    .top = pixelsToInches(elements.hwOffsetYPx, elements.dpiY),
+    .right = pixelsToInches(
+      elements.paperWidthPx - elements.hwOffsetXPx - elements.printableWidthPx, elements.dpiX),
+    .bottom = pixelsToInches(
+      elements.paperHeightPx - elements.hwOffsetYPx - elements.printableHeightPx, elements.dpiY)};
   facts.effective = fview::Margins{
-    pixelsToInches(static_cast<int>(elements.marginPx.left), elements.dpiX),
-    pixelsToInches(static_cast<int>(elements.marginPx.top), elements.dpiY),
-    pixelsToInches(static_cast<int>(elements.marginPx.right), elements.dpiX),
-    pixelsToInches(static_cast<int>(elements.marginPx.bottom), elements.dpiY)};
+    .left = pixelsToInches(static_cast<int>(elements.marginPx.left), elements.dpiX),
+    .top = pixelsToInches(static_cast<int>(elements.marginPx.top), elements.dpiY),
+    .right = pixelsToInches(static_cast<int>(elements.marginPx.right), elements.dpiX),
+    .bottom = pixelsToInches(static_cast<int>(elements.marginPx.bottom), elements.dpiY)};
   facts.linesPerPage = elements.layout.linesPerPage;
   facts.charsPerLine = elements.layout.charsPerLine;
   facts.boxLinePixels = fview::hairlineWidthPixels(elements.dpiX, elements.dpiY);
@@ -287,17 +288,18 @@ bool printTestPage(HWND owner,
 
   const int hairline{fview::hairlineWidthPixels(elements.dpiX, elements.dpiY)};
   HPEN dashed{makeDashedPen(BOX_COLOUR, DASH_ON_MM, DASH_OFF_MM, elements.dpiX, hairline)};
-  const RECT minimumBox{elements.hwOffsetXPx, elements.hwOffsetYPx,
-                        elements.hwOffsetXPx + elements.printableWidthPx,
-                        elements.hwOffsetYPx + elements.printableHeightPx};
+  const RECT minimumBox{.left = elements.hwOffsetXPx, .top = elements.hwOffsetYPx,
+                        .right = elements.hwOffsetXPx + elements.printableWidthPx,
+                        .bottom = elements.hwOffsetYPx + elements.printableHeightPx};
   drawBox(hdc, minimumBox, dashed);
   DeleteObject(dashed);
 
   HPEN solid{CreatePen(PS_SOLID, hairline, BOX_COLOUR)};
-  const RECT printAreaBox{static_cast<LONG>(elements.marginPx.left),
-                          static_cast<LONG>(elements.marginPx.top),
-                          static_cast<LONG>(elements.marginPx.left) + elements.metrics.printWidthPx,
-                          static_cast<LONG>(elements.marginPx.top) + elements.metrics.printHeightPx};
+  const RECT printAreaBox{
+    .left = static_cast<LONG>(elements.marginPx.left),
+    .top = static_cast<LONG>(elements.marginPx.top),
+    .right = static_cast<LONG>(elements.marginPx.left) + elements.metrics.printWidthPx,
+    .bottom = static_cast<LONG>(elements.marginPx.top) + elements.metrics.printHeightPx};
   drawBox(hdc, printAreaBox, solid);
   DeleteObject(solid);
 
@@ -327,7 +329,7 @@ bool printTestPage(HWND owner,
   for (size_t index{0}; index < body.size(); ++index)
   {
     const std::wstring text{fview::m2w(body[index])};
-    elements.paintBodyLine(hdc, fview::FormattedLineWide{fview::LineInformation{}, text},
+    elements.paintBodyLine(hdc, fview::FormattedLineWide{.information = {}, .text = text},
                            static_cast<int>(index), false);
   }
   drawWidthComb(hdc, elements);

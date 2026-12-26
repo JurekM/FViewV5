@@ -66,11 +66,11 @@ protected:
   }
 
   std::atomic<bool> _cancelRequested{false};
-  std::string       _error;
+  std::string       _error{};
 
 private:
   std::atomic<bool> _running{false};
-  std::thread       _thread;
+  std::thread       _thread{};
 };
 
 }  // namespace fview

@@ -70,7 +70,7 @@ std::unique_ptr<QtPrintJob> QtPrintJob::showDialogAndStart(QWidget* parent,
   // logs PrintDlgExW's result: a range that prints the whole file has to be told apart
   // from a range the dialog never reported. The printer and output file say whether this
   // went to paper or to a PDF.
-  auto rangeName = [](QAbstractPrintDialog::PrintRange range)
+  auto rangeName{[](QAbstractPrintDialog::PrintRange range)
   {
     switch (range)
     {
@@ -80,7 +80,7 @@ std::unique_ptr<QtPrintJob> QtPrintJob::showDialogAndStart(QWidget* parent,
     case QAbstractPrintDialog::CurrentPage: return "current";
     }
     return "?";
-  };
+  }};
   SPDLOG_INFO("Print dialog: printer='{}' output='{}' range={} pages={}-{} copies={} "
               "page={} {}",
               printer->printerName().toStdString(), printer->outputFileName().toStdString(),
@@ -180,10 +180,10 @@ int QtPrintJob::countTotalPages(int linesPerPage) const
 
 void QtPrintJob::workerThread()
 {
-  auto finish = [this](bool success)
+  auto finish{[this](bool success)
   {
     postDone(_config.notifier, fview::NotifyEvent::PrintDone, success);
-  };
+  }};
 
   if (!_engine)
   {
@@ -254,9 +254,9 @@ void QtPrintJob::workerThread()
   bool pageInRange{false};
   bool stopForPageRange{false};
 
-  auto inRange = [this](int page) { return 0 == _fromPage || (_fromPage <= page && page <= _toPage); };
+  auto inRange{[this](int page) { return 0 == _fromPage || (_fromPage <= page && page <= _toPage); }};
 
-  auto beginPage = [&]()
+  auto beginPage{[&]()
   {
     ++pageNum;
     pageInRange = inRange(pageNum);
@@ -280,9 +280,9 @@ void QtPrintJob::workerThread()
     painter.setClipRect(0, engine.layout().bodyTopPx,
                         engine.metrics().printWidthPx,
                         engine.layout().bodyBottomPx - engine.layout().bodyTopPx);
-  };
+  }};
 
-  auto endPage = [&]()
+  auto endPage{[&]()
   {
     if (!pageInRange)
     {
@@ -297,13 +297,13 @@ void QtPrintJob::workerThread()
       _config.notifier->notify(fview::NotifyEvent::PrintProgress, std::min(bytesDone, bytesToDo),
                                bytesToDo);
     }
-  };
+  }};
 
   // The first page opens lazily, from inside onLine below, the moment the first body
   // line is about to be drawn — not eagerly here. An empty file (or a start offset at
   // EOF) then never calls beginPage() at all, so it prints nothing: no header, footer
   // or outline sheet for zero lines of body content, matching Windows' equivalent.
-  auto onLine = [&](const fview::FormattedLine& line)
+  auto onLine{[&](const fview::FormattedLine& line)
   {
     bytesDone = line.information.nextOffset() - _config.startOffset;
     if (0 == pageNum || linesPerPage <= lineOnPage)
@@ -339,7 +339,7 @@ void QtPrintJob::workerThread()
       }
     }
     ++lineOnPage;
-  };
+  }};
 
   // Stopped only by cancel or the page range, both of which the code below reads for
   // itself. A read error does not stop it: its error line is on the page and in

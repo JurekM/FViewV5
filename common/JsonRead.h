@@ -61,7 +61,7 @@ void readIfValid(const nlohmann::json& jsn, const char* key, T& target)
       iter->get_to(candidate);
       target = std::move(candidate);
     }
-    catch (const nlohmann::json::exception&)
+    catch (const nlohmann::json::exception&)  // NOLINT(bugprone-empty-catch): see below
     {
       // Malformed block: keep what target had. Deliberately silent -- the loader's
       // contract is "ignored, never rejected".

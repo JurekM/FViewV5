@@ -121,10 +121,10 @@ HeaderSections splitSections(const std::string& text)
 
 bool needsPageCount(const BandText& header, const BandText& footer)
 {
-  auto usesIt = [](const BandText& band)
+  auto usesIt{[](const BandText& band)
   {
     return band.show && band.text.find("{pages}") != std::string::npos;
-  };
+  }};
   return usesIt(header) || usesIt(footer);
 }
 

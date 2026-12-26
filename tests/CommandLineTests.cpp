@@ -13,10 +13,10 @@ using namespace fview;
 
 namespace
 {
-bool hasProblem(const CommandLine& cl, const std::string& fragment)
+bool hasProblem(const CommandLine& parsed, const std::string& fragment)
 {
-  return std::any_of(cl.problems.begin(), cl.problems.end(),
-                     [&](const std::string& p) { return p.find(fragment) != std::string::npos; });
+  return std::any_of(parsed.problems.begin(), parsed.problems.end(),
+                     [&](const std::string& problem) { return problem.find(fragment) != std::string::npos; });
 }
 }  // namespace
 
@@ -28,27 +28,27 @@ TEST(CommandLineTests, Spellings_AllMeanTheSame)
                                               std::vector<std::string>{"--formatter", "hex"},
                                               std::vector<std::string>{"--formatter=HEX"}})
   {
-    const CommandLine cl{args, Program::Gui};
-    EXPECT_EQ("hex", cl.formatter) << args.front();
-    EXPECT_TRUE(cl.problems.empty()) << args.front();
+    const CommandLine parsed{args, Program::Gui};
+    EXPECT_EQ("hex", parsed.formatter) << args.front();
+    EXPECT_TRUE(parsed.problems.empty()) << args.front();
   }
 }
 
 TEST(CommandLineTests, File_IsTheFirstPositional_ExtrasAreReportedWithTheQuotingHint)
 {
-  const CommandLine cl{{"D:\\My", "Report.txt", "-f", "text"}, Program::Gui};
-  EXPECT_EQ("D:\\My", cl.file);
-  EXPECT_EQ("text", cl.formatter);
-  ASSERT_EQ(1U, cl.problems.size());
-  EXPECT_TRUE(hasProblem(cl, "Unexpected argument \"Report.txt\", ignored"));
-  EXPECT_TRUE(hasProblem(cl, "put quotes around a file name that contains spaces"));
+  const CommandLine parsed{{"D:\\My", "Report.txt", "-f", "text"}, Program::Gui};
+  EXPECT_EQ("D:\\My", parsed.file);
+  EXPECT_EQ("text", parsed.formatter);
+  ASSERT_EQ(1U, parsed.problems.size());
+  EXPECT_TRUE(hasProblem(parsed, "Unexpected argument \"Report.txt\", ignored"));
+  EXPECT_TRUE(hasProblem(parsed, "put quotes around a file name that contains spaces"));
 }
 
 TEST(CommandLineTests, DoubleDash_EndsOptions)
 {
-  const CommandLine cl{{"--", "-odd-name.txt"}, Program::Gui};
-  EXPECT_EQ("-odd-name.txt", cl.file);
-  EXPECT_TRUE(cl.problems.empty());
+  const CommandLine parsed{{"--", "-odd-name.txt"}, Program::Gui};
+  EXPECT_EQ("-odd-name.txt", parsed.file);
+  EXPECT_TRUE(parsed.problems.empty());
 }
 
 // An option neither program knows is a problem. The other program's options are accepted
@@ -95,33 +95,33 @@ TEST(CommandLineTests, LogLevel_DefaultIsTheProgramsOwn_AndAnUnknownNameIsAProbl
 // Not a parser problem: the GUI words it with the formatter it actually uses.
 TEST(CommandLineTests, UnknownFormatter_IsSetApart_NotApplied)
 {
-  const CommandLine cl{{"-f", "Bogus"}, Program::Gui};
-  EXPECT_EQ("", cl.formatter);
-  EXPECT_EQ("bogus", cl.unknownFormatter);
-  EXPECT_TRUE(cl.problems.empty());
+  const CommandLine parsed{{"-f", "Bogus"}, Program::Gui};
+  EXPECT_EQ("", parsed.formatter);
+  EXPECT_EQ("bogus", parsed.unknownFormatter);
+  EXPECT_TRUE(parsed.problems.empty());
 }
 
 // fviewcli: one input, -f as the GUI's, and the four steps.
 TEST(CommandLineTests, Cli_InputOutputFormattingAndTheFourSteps)
 {
-  const CommandLine cl{
+  const CommandLine parsed{
     {"in.log", "-f", "HEX", "-o", "out.txt", "--config=gui", "--set=wrap:bool=true",
      "--position=1MB", "--find", "error", "--before=3", "--matching=disk", "--match-case",
      "--count=10", "--bytes", "2kb"},
     Program::Cli};
-  EXPECT_TRUE(cl.problems.empty()) << cl.problems.front();
-  EXPECT_EQ("in.log", cl.file);
-  EXPECT_EQ("hex", cl.formatter);
-  EXPECT_EQ("out.txt", cl.output);
-  EXPECT_EQ("gui", cl.config);
-  EXPECT_EQ("true", cl.overrides.at("wrap:bool"));
-  EXPECT_EQ(1048576U, cl.position);
-  EXPECT_EQ("error", cl.find);
-  EXPECT_EQ(3U, cl.before);
-  EXPECT_EQ("disk", cl.matching);
-  EXPECT_TRUE(cl.matchCase);
-  EXPECT_EQ(10U, cl.count);
-  EXPECT_EQ(2048U, cl.bytes);
+  EXPECT_TRUE(parsed.problems.empty()) << parsed.problems.front();
+  EXPECT_EQ("in.log", parsed.file);
+  EXPECT_EQ("hex", parsed.formatter);
+  EXPECT_EQ("out.txt", parsed.output);
+  EXPECT_EQ("gui", parsed.config);
+  EXPECT_EQ("true", parsed.overrides.at("wrap:bool"));
+  EXPECT_EQ(1048576U, parsed.position);
+  EXPECT_EQ("error", parsed.find);
+  EXPECT_EQ(3U, parsed.before);
+  EXPECT_EQ("disk", parsed.matching);
+  EXPECT_TRUE(parsed.matchCase);
+  EXPECT_EQ(10U, parsed.count);
+  EXPECT_EQ(2048U, parsed.bytes);
 
   const CommandLine last{{"in.log", "--line", "-50"}, Program::Cli};
   EXPECT_EQ(50U, last.line);
@@ -132,12 +132,12 @@ TEST(CommandLineTests, Cli_InputOutputFormattingAndTheFourSteps)
 
 TEST(CommandLineTests, Cli_MistakesAreProblems)
 {
-  const CommandLine cl{{"--bytes=10XB", "--count=x", "--set=wrap", "--line=0"}, Program::Cli};
-  EXPECT_TRUE(hasProblem(cl, "--bytes: \"10XB\" is not a size"));
-  EXPECT_TRUE(hasProblem(cl, "--count: \"x\" is not a whole number"));
-  EXPECT_TRUE(hasProblem(cl, "--line: \"0\" is not a line number"));
-  EXPECT_TRUE(hasProblem(cl, "--set: \"wrap\" is not name:type=value"));
-  EXPECT_TRUE(hasProblem(cl, "No input"));
+  const CommandLine parsed{{"--bytes=10XB", "--count=x", "--set=wrap", "--line=0"}, Program::Cli};
+  EXPECT_TRUE(hasProblem(parsed, "--bytes: \"10XB\" is not a size"));
+  EXPECT_TRUE(hasProblem(parsed, "--count: \"x\" is not a whole number"));
+  EXPECT_TRUE(hasProblem(parsed, "--line: \"0\" is not a line number"));
+  EXPECT_TRUE(hasProblem(parsed, "--set: \"wrap\" is not name:type=value"));
+  EXPECT_TRUE(hasProblem(parsed, "No input"));
 
   EXPECT_TRUE(hasProblem(CommandLine({"a.log", "b.log"}, Program::Cli), "Unexpected argument \"b.log\""));
   EXPECT_TRUE(hasProblem(CommandLine({"a.log", "--position=0", "--line=2"}, Program::Cli),
@@ -202,10 +202,10 @@ TEST(CommandLineTests, Version_IsJustTheNumberOnlyInAnOfficialBuild)
 // What the log shows: each option with its value as the program will use it.
 TEST(CommandLineTests, Recognised_ShowsValuesAsUsed)
 {
-  const CommandLine cl{{"-f", "HEX", "--log-level=Debug", "a.txt"}, Program::Gui};
+  const CommandLine parsed{{"-f", "HEX", "--log-level=Debug", "a.txt"}, Program::Gui};
   const std::vector<std::pair<std::string, std::string>> expected{
     {"--formatter", "hex"}, {"--log-level", "debug"}, {"file", "a.txt"}};
-  EXPECT_EQ(expected, cl.recognised);
+  EXPECT_EQ(expected, parsed.recognised);
 }
 
 #ifndef NDEBUG
@@ -222,13 +222,13 @@ TEST(CommandLineTests, FaultAt_ParsedToOffsets_OrAProblem)
 // The shared size parser, and "-<digit>" is a value.
 TEST(CommandLineTests, Sizes_TheSharedParser_AndNegativeValues)
 {
-  const CommandLine cl{{"a.log", "--position", "-4K", "--bytes", "1.5mb"}, Program::Cli};
-  EXPECT_TRUE(cl.problems.empty()) << cl.problems.front();
-  EXPECT_EQ(4096U, cl.position);
-  EXPECT_TRUE(cl.positionFromEnd) << "\"-4K\" after a space is a value, not an option";
-  EXPECT_EQ((1ULL << 20) + (1ULL << 19), cl.bytes);
+  const CommandLine parsed{{"a.log", "--position", "-4K", "--bytes", "1.5mb"}, Program::Cli};
+  EXPECT_TRUE(parsed.problems.empty()) << parsed.problems.front();
+  EXPECT_EQ(4096U, parsed.position);
+  EXPECT_TRUE(parsed.positionFromEnd) << "\"-4K\" after a space is a value, not an option";
+  EXPECT_EQ((1ULL << 20U) + (1ULL << 19U), parsed.bytes);
 
-  EXPECT_EQ(1ULL << 30, CommandLine({"a.log", "--position=1G"}, Program::Cli).position);
+  EXPECT_EQ(1ULL << 30U, CommandLine({"a.log", "--position=1G"}, Program::Cli).position);
   EXPECT_FALSE(CommandLine({"a.log", "--position=1G"}, Program::Cli).positionFromEnd);
   EXPECT_TRUE(hasProblem(CommandLine({"a.log", "--bytes=-1K"}, Program::Cli), "--bytes: \"-1K\" is not a size"))
     << "a limit does not count from the end";
@@ -280,7 +280,7 @@ TEST(CommandLineTests, StartOptions_ReachTheViewer)
   EXPECT_EQ(2U, start.before);
   EXPECT_TRUE(start.matchCase);
 
-  EXPECT_EQ(9ULL << 30, fview::rangeFrom(CommandLine({"a.log", "--position", "9G"}, Program::Gui)).position);
+  EXPECT_EQ(9ULL << 30U, fview::rangeFrom(CommandLine({"a.log", "--position", "9G"}, Program::Gui)).position);
   EXPECT_FALSE(fview::asksForStart(fview::rangeFrom(CommandLine({"a.log"}, Program::Gui))));
   EXPECT_TRUE(hasProblem(CommandLine({"a.log", "--position=1", "--line=2"}, Program::Gui), "--position and --line"))
     << "two starts are a mistake to the viewer too";

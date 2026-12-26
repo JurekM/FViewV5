@@ -23,7 +23,7 @@ inline constexpr uint32_t REPLACEMENT_CHARACTER{0xFFFD};
 // consumed bytes (always at least one, so malformed input cannot stall).
 inline uint32_t decodeUtf8(std::string_view utf8, size_t& index)
 {
-  const auto byteAt{[&utf8](size_t i) { return static_cast<unsigned char>(utf8[i]); }};
+  const auto byteAt{[&utf8](size_t index) { return static_cast<unsigned char>(utf8[index]); }};
   const unsigned char lead{byteAt(index)};
 
   size_t continuationCount{0};

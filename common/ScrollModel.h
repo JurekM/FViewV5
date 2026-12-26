@@ -52,10 +52,10 @@ struct LayoutConfig
 /// A highlighted search match range within one displayed line.
 struct MatchHighlight
 {
-  uint64_t lineOffset;   // matches LineDescriptor::fileOffset
-  size_t   wcharStart;   // formatted-char index of match start within the line
-  size_t   wcharLength;  // formatted-char count
-  bool     isActive;     // true = current match (different color from other matches)
+  uint64_t lineOffset{0};   // matches LineDescriptor::fileOffset
+  size_t   wcharStart{0};   // formatted-char index of match start within the line
+  size_t   wcharLength{0};  // formatted-char count
+  bool     isActive{false};     // true = current match (different color from other matches)
 };
 
 /// @brief Formatted file data request returned from render() and the scroll methods

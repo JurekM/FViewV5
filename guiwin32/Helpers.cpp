@@ -19,8 +19,8 @@ std::string w2m(const std::wstring_view& wide)
   std::string result{};
   if (!wide.empty())
   {
-    int wsize{static_cast<int>(wide.size())};
-    int size{WideCharToMultiByte(CP_UTF8, 0, wide.data(), wsize, nullptr, 0, nullptr, nullptr)};
+    const int wsize{static_cast<int>(wide.size())};
+    const int size{WideCharToMultiByte(CP_UTF8, 0, wide.data(), wsize, nullptr, 0, nullptr, nullptr)};
     result.resize(size, 0);
     WideCharToMultiByte(CP_UTF8, 0, wide.data(), wsize, &result[0], size, nullptr, nullptr);
   }
@@ -32,8 +32,8 @@ std::wstring m2w(const std::string_view& multi)
   std::wstring result{};
   if (!multi.empty())
   {
-    int msize{static_cast<int>(multi.size())};
-    int size{MultiByteToWideChar(CP_UTF8, 0, multi.data(), msize, nullptr, 0)};
+    const int msize{static_cast<int>(multi.size())};
+    const int size{MultiByteToWideChar(CP_UTF8, 0, multi.data(), msize, nullptr, 0)};
     result.resize(size, 0);
     MultiByteToWideChar(CP_UTF8, 0, multi.data(), msize, &result[0], size);
   }
@@ -43,6 +43,8 @@ std::wstring m2w(const std::string_view& multi)
 #ifdef _WIN32_WINNT
 #undef _WIN32_WINNT
 #endif
+// Microsoft's macro, raised here so the message-name table below sees the newer messages.
+// NOLINTNEXTLINE(*-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp,*-identifier-naming)
 #define _WIN32_WINNT 0x06F0
 
 #include <WinUser.h>
@@ -207,7 +209,7 @@ std::string windowsMessageName(UINT msg, WPARAM wParam, LPARAM lParam)
 
   if (wParam && (msg == WM_SYSKEYDOWN || msg == WM_SYSKEYUP || msg==WM_KEYDOWN || msg == WM_KEYUP))
   {
-    WORD vkCode = LOWORD(wParam);
+    const WORD vkCode{LOWORD(wParam)};
     if (('0' <= vkCode && vkCode <= '9') || ('A' <= vkCode && vkCode <= 'Z'))
     {
       oss << " (\"" << static_cast<char>(vkCode) << "\")";
@@ -221,12 +223,12 @@ std::string windowsMessageName(UINT msg, WPARAM wParam, LPARAM lParam)
       oss << " (VK_0x" << std::hex << vkCode << ")";
     }
 
-    WORD keyFlags = HIWORD(lParam);
-    if (keyFlags & KF_ALTDOWN) oss << " ALT";
-    if (keyFlags & KF_REPEAT)  oss << " REPEAT";
-    if (keyFlags & KF_EXTENDED)  oss << " EXTENDED";
-    if (keyFlags & KF_DLGMODE)  oss << " DLGMODE";
-    if (keyFlags & KF_MENUMODE)  oss << " MENUMODE";
+    const WORD keyFlags{HIWORD(lParam)};
+    if (keyFlags & KF_ALTDOWN)  { oss << " ALT"; }
+    if (keyFlags & KF_REPEAT)   { oss << " REPEAT"; }
+    if (keyFlags & KF_EXTENDED) { oss << " EXTENDED"; }
+    if (keyFlags & KF_DLGMODE)  { oss << " DLGMODE"; }
+    if (keyFlags & KF_MENUMODE) { oss << " MENUMODE"; }
   }
 
   return oss.str();

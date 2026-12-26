@@ -3,7 +3,7 @@
 #include "JsonRead.h"
 #include "Manager.h"
 #include <nlohmann/json.hpp>
-#include <cstdio>
+#include <format>
 #include <string>
 
 using json = nlohmann::json;
@@ -250,11 +250,9 @@ std::string summarizeForLog(const Settings& settings)
 {
   const auto& body{settings.appearance.display.body};
   const auto& display{settings.layout.display};
-  auto onOff = [](bool value) { return value ? "on" : "off"; };
-  char size[16]{};
-  std::snprintf(size, sizeof(size), "%.1f", static_cast<double>(body.font.size));
-  char spacing[16]{};
-  std::snprintf(spacing, sizeof(spacing), "%.2f", static_cast<double>(body.lineSpacing));
+  auto onOff{[](bool value) { return value ? "on" : "off"; }};
+  const std::string size{std::format("{:.1f}", body.font.size)};
+  const std::string spacing{std::format("{:.2f}", body.lineSpacing)};
   return std::string{"formatter="} + settings.defaultFormatter
          + " autowrap=" + onOff(settings.autowrap)
          + " gutter=" + onOff(display.showGutter)
@@ -268,11 +266,9 @@ std::string summarizeForLog(const Settings& settings)
 
 std::string summarizePageForLog(const SheetLayout& page, const PrinterSettings& printer)
 {
-  char margins[96]{};
-  std::snprintf(margins, sizeof(margins), "L=%.2f T=%.2f R=%.2f B=%.2f",
-                static_cast<double>(page.margins.left), static_cast<double>(page.margins.top),
-                static_cast<double>(page.margins.right), static_cast<double>(page.margins.bottom));
-  auto orDefault = [](const std::string& value) { return value.empty() ? std::string{"default"} : value; };
+  const std::string margins{std::format("L={:.2f} T={:.2f} R={:.2f} B={:.2f}", page.margins.left,
+                                         page.margins.top, page.margins.right, page.margins.bottom)};
+  auto orDefault{[](const std::string& value) { return value.empty() ? std::string{"default"} : value; }};
   return "size=" + orDefault(page.size) + " orientation=" + orDefault(page.orientation)
          + " margins(in) " + margins + " source=" + orDefault(printer.source);
 }

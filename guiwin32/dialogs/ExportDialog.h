@@ -8,7 +8,7 @@
 /// @brief Parameters returned by ExportDialog::show() on success.
 struct ExportParams
 {
-  std::string outputPath;          ///< UTF-8 output file path
+  std::string outputPath{};          ///< UTF-8 output file path
   uint64_t    startOffset{0};      ///< 0 = top of file
   uint64_t    bytesToProcess{0};   ///< 0 = no byte limit
   size_t      linesToProcess{0};   ///< 0 = no line limit

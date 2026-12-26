@@ -41,13 +41,13 @@ constexpr std::array<const char*, 3> SECTION_MARKERS{"{LEFT}", "{CENTER}", "{RIG
 /// traverse, and because its Bold maps onto an int weight rather than a bool.
 struct PrintElementRow
 {
-  const char* label;
+  const char* label{nullptr};
   /// true: the row edits the FURNITURE surface -- its colour, and its font's own weight and
   /// slant, because the band is one run and its Bold and Italic are a view of that font
   /// rather than overrides beside it. false: it edits one element of the body surface.
-  bool furniture;
+  bool furniture{false};
   /// The body element, or Text for the furniture colour.
-  fview::style::ElementId element;
+  fview::style::ElementId element{};
 };
 
 /// Row order is dialog data, not model data -- the same rule as the Display
@@ -57,12 +57,18 @@ struct PrintElementRow
 ///
 /// Both sides are style::Surface, so a row is just a surface and an element id.
 constexpr std::array<PrintElementRow, 6> PRINT_ROWS{{
-  {QT_TR_NOOP("Header/footer"), true,  fview::style::ElementId::Text},
-  {QT_TR_NOOP("Title line"),    false, fview::style::ElementId::Title},
-  {QT_TR_NOOP("Body text"),     false, fview::style::ElementId::Text},
-  {QT_TR_NOOP("Bookmark"),      false, fview::style::ElementId::Bookmark},
-  {QT_TR_NOOP("Incomplete"),    false, fview::style::ElementId::Incomplete},
-  {QT_TR_NOOP("Error"),         false, fview::style::ElementId::Error},
+  {.label = QT_TR_NOOP("Header/footer"),
+   .furniture = true,  .element = fview::style::ElementId::Text},
+  {.label = QT_TR_NOOP("Title line"),    .furniture = false,
+   .element = fview::style::ElementId::Title},
+  {.label = QT_TR_NOOP("Body text"),     .furniture = false,
+   .element = fview::style::ElementId::Text},
+  {.label = QT_TR_NOOP("Bookmark"),      .furniture = false,
+   .element = fview::style::ElementId::Bookmark},
+  {.label = QT_TR_NOOP("Incomplete"),    .furniture = false,
+   .element = fview::style::ElementId::Incomplete},
+  {.label = QT_TR_NOOP("Error"),         .furniture = false,
+   .element = fview::style::ElementId::Error},
 }};
 
 /// The element style a row edits.
@@ -79,15 +85,15 @@ constexpr std::array<PrintElementRow, 6> PRINT_ROWS{{
                        : styleFor(ink.body, row.element).bold;
 }
 
-void setRowBold(fview::style::Appearance::Page& ink, const PrintElementRow& row, bool on)
+void setRowBold(fview::style::Appearance::Page& ink, const PrintElementRow& row, bool bold)
 {
   if (row.furniture)
   {
-    ink.furniture.font.weight = on ? fviewqt::BOLD_WEIGHT : fviewqt::NORMAL_WEIGHT;
+    ink.furniture.font.weight = bold ? fviewqt::BOLD_WEIGHT : fviewqt::NORMAL_WEIGHT;
   }
   else
   {
-    styleFor(ink.body, row.element).bold = on;
+    styleFor(ink.body, row.element).bold = bold;
   }
 }
 
@@ -98,15 +104,15 @@ void setRowBold(fview::style::Appearance::Page& ink, const PrintElementRow& row,
                        : styleFor(ink.body, row.element).italic;
 }
 
-void setRowItalic(fview::style::Appearance::Page& ink, const PrintElementRow& row, bool on)
+void setRowItalic(fview::style::Appearance::Page& ink, const PrintElementRow& row, bool italic)
 {
   if (row.furniture)
   {
-    ink.furniture.font.italic = on;
+    ink.furniture.font.italic = italic;
   }
   else
   {
-    styleFor(ink.body, row.element).italic = on;
+    styleFor(ink.body, row.element).italic = italic;
   }
 }
 
@@ -281,7 +287,7 @@ void PrintTab::buildHeaderFooter(QGridLayout* root)
   _showHeader = new QCheckBox{tr("Print Header"), this};
   _showHeader->setChecked(_page.header.show);
   connect(_showHeader, &QCheckBox::toggled, this,
-          [this](bool on) { _page.header.show = on; refreshPreview(); });
+          [this](bool checked) { _page.header.show = checked; refreshPreview(); });
   grid->addWidget(_showHeader, 0, 0);
   _headerText = new QLineEdit{QString::fromStdString(_page.header.text), this};
   connect(_headerText, &QLineEdit::textChanged, this, [this](const QString& text)
@@ -292,7 +298,7 @@ void PrintTab::buildHeaderFooter(QGridLayout* root)
   _showFooter = new QCheckBox{tr("Print Footer"), this};
   _showFooter->setChecked(_page.footer.show);
   connect(_showFooter, &QCheckBox::toggled, this,
-          [this](bool on) { _page.footer.show = on; refreshPreview(); });
+          [this](bool checked) { _page.footer.show = checked; refreshPreview(); });
   grid->addWidget(_showFooter, 1, 0);
   _footerText = new QLineEdit{QString::fromStdString(_page.footer.text), this};
   connect(_footerText, &QLineEdit::textChanged, this, [this](const QString& text)
@@ -419,7 +425,7 @@ void PrintTab::buildColors(QGridLayout* root)
   _showTitles = new QCheckBox{tr("Show titles on every page"), this};
   _showTitles->setChecked(_page.showTitles);
   connect(_showTitles, &QCheckBox::toggled, this,
-          [this](bool on) { _page.showTitles = on; refreshPreview(); });
+          [this](bool checked) { _page.showTitles = checked; refreshPreview(); });
   options->addWidget(_showTitles, 1, 1);
 
   _showPrintAreaBox = new QCheckBox{tr("Outline the print area"), this};
@@ -430,7 +436,7 @@ void PrintTab::buildColors(QGridLayout* root)
   // has a visible effect, and one that skipped the repaint would appear to work only once
   // some *other* control forced one.
   connect(_showPrintAreaBox, &QCheckBox::toggled, this,
-          [this](bool on) { _page.showPrintAreaBox = on; refreshPreview(); });
+          [this](bool checked) { _page.showPrintAreaBox = checked; refreshPreview(); });
   options->addWidget(_showPrintAreaBox, 2, 1);
 
   column->addLayout(options);
@@ -481,9 +487,9 @@ void PrintTab::buildColors(QGridLayout* root)
     // text, every OTHER row's patch as well, since elementStyle() ORs its emphasis into
     // theirs (the same rule chooseBodyFont() already applies for the font-dialog path).
     auto* bold{new QCheckBox{group}};
-    connect(bold, &QCheckBox::toggled, this, [this, row](bool on)
+    connect(bold, &QCheckBox::toggled, this, [this, row](bool checked)
             {
-              setRowBold(_ink, PRINT_ROWS[row], on);
+              setRowBold(_ink, PRINT_ROWS[row], checked);
               refreshFontSummaries();
               isBodyBase(PRINT_ROWS[row]) ? refreshAllRows() : refreshRow(row);
               refreshPreview();
@@ -492,9 +498,9 @@ void PrintTab::buildColors(QGridLayout* root)
     _rowBold[row] = bold;
 
     auto* italic{new QCheckBox{group}};
-    connect(italic, &QCheckBox::toggled, this, [this, row](bool on)
+    connect(italic, &QCheckBox::toggled, this, [this, row](bool checked)
             {
-              setRowItalic(_ink, PRINT_ROWS[row], on);
+              setRowItalic(_ink, PRINT_ROWS[row], checked);
               refreshFontSummaries();
               isBodyBase(PRINT_ROWS[row]) ? refreshAllRows() : refreshRow(row);
               refreshPreview();

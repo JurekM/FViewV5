@@ -31,8 +31,6 @@ constexpr uint64_t SCROLL_RANGE_MASK{0x7FFFFFFF};
 
 ContentView::ContentView(QWidget* parent)
   : QWidget{parent}
-  , _model{_lineCache}
-  , _dataProvider{[](const fview::FormattedBlockPtr& block) { return block; }}
 {
   // Qt's focus model delivers key events here directly — no forward-from-parent
   // workaround needed (unlike the Win32 ContentWindow)
@@ -484,7 +482,7 @@ void ContentView::mouseDoubleClickEvent(QMouseEvent* event)
                                                _lineCache));
 }
 
-void ContentView::onNotified(int event, quint64 a, quint64 b, void* payload)
+void ContentView::onNotified(int event, quint64 first, quint64 second, void* payload)
 {
   switch (static_cast<fview::NotifyEvent>(event))
   {
@@ -515,7 +513,7 @@ void ContentView::onNotified(int event, quint64 a, quint64 b, void* payload)
     break;
 
   case fview::NotifyEvent::FindProgress:
-    _search.onFindProgress(a, b);
+    _search.onFindProgress(first, second);
     emit searchProgressChanged();
     break;
 
@@ -1178,7 +1176,7 @@ void ContentView::onVScrollAction(int action)
     verticalScroll(fview::VScrollAction::Bottom, 0, 0);
     break;
 
-  case QAbstractSlider::SliderMove:
+  case QAbstractSlider::SliderMove:  // NOLINT(bugprone-branch-clone): named to say why
     // Intentionally ignored (the SB_THUMBTRACK rule): act only on
     // sliderReleased. Acting here causes visual jump-back.
     break;

@@ -45,18 +45,19 @@ fview::PlaceholderValues buildPlaceholderValues(const PrintConfiguration& config
 // Rendering-ready (wide-string) counterpart of fview::HeaderSections.
 struct HFSections { std::wstring left, center, right; };
 
-HFSections toWide(const fview::HeaderSections& s)
+HFSections toWide(const fview::HeaderSections& sections)
 {
-  return {fview::m2w(s.left), fview::m2w(s.center), fview::m2w(s.right)};
+  return {.left = fview::m2w(sections.left), .center = fview::m2w(sections.center),
+          .right = fview::m2w(sections.right)};
 }
 
 // Draw text in the left, center, and right sections of a horizontal band.
 void drawHFSections(HDC hdc, const HFSections& sec, int x, int right, int y)
 {
-  auto textOut = [&](const std::wstring& t, int tx)
+  auto textOut{[&](const std::wstring& text, int textX)
     {
-      TextOutW(hdc, tx, y, t.c_str(), static_cast<int>(t.size()));
-    };
+      TextOutW(hdc, textX, y, text.c_str(), static_cast<int>(text.size()));
+    }};
 
   if (!sec.left.empty())
   {

@@ -21,140 +21,140 @@ TEST(Utf8LengthTests, EmptyVector_ReturnsZero)
 
 TEST(Utf8LengthTests, PosAtEnd_ReturnsZero)
 {
-  auto data = bytes({0x41});
+  auto data{bytes({0x41})};
   EXPECT_EQ(fview::utf8Length(data, 1), 0U);  // pos == size
 }
 
 TEST(Utf8LengthTests, PosBeyondEnd_ReturnsZero)
 {
-  auto data = bytes({0x41});
+  auto data{bytes({0x41})};
   EXPECT_EQ(fview::utf8Length(data, 99), 0U);
 }
 
 TEST(Utf8LengthTests, AsciiLetter_ReturnsOne)
 {
-  auto data = bytes({0x41});  // 'A'
+  auto data{bytes({0x41})};   // 'A'
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 TEST(Utf8LengthTests, AsciiNul_ReturnsOne)
 {
-  auto data = bytes({0x00});
+  auto data{bytes({0x00})};
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 TEST(Utf8LengthTests, ContinuationByte_ReturnsOne)
 {
-  auto data = bytes({0x80});
+  auto data{bytes({0x80})};
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 TEST(Utf8LengthTests, ContinuationByteHigh_ReturnsOne)
 {
-  auto data = bytes({0xBF});
+  auto data{bytes({0xBF})};
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 // Invalid overlong leads — excluded by RFC 3629
 TEST(Utf8LengthTests, OverlongLead_0xC0_ReturnsOne)
 {
-  auto data = bytes({0xC0, 0x80});
+  auto data{bytes({0xC0, 0x80})};
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 TEST(Utf8LengthTests, OverlongLead_0xC1_ReturnsOne)
 {
-  auto data = bytes({0xC1, 0x80});
+  auto data{bytes({0xC1, 0x80})};
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 // Valid 2-byte leads: 0xC2–0xDF
 TEST(Utf8LengthTests, Valid2ByteLead_0xC2_ReturnsTwo)
 {
-  auto data = bytes({0xC2, 0xA0});  // U+00A0 NO-BREAK SPACE
+  auto data{bytes({0xC2, 0xA0})};   // U+00A0 NO-BREAK SPACE
   EXPECT_EQ(fview::utf8Length(data, 0), 2U);
 }
 
 TEST(Utf8LengthTests, Valid2ByteLead_0xDF_ReturnsTwo)
 {
-  auto data = bytes({0xDF, 0xBF});  // U+07FF
+  auto data{bytes({0xDF, 0xBF})};   // U+07FF
   EXPECT_EQ(fview::utf8Length(data, 0), 2U);
 }
 
 // Valid 3-byte leads: 0xE0–0xEF
 TEST(Utf8LengthTests, Valid3ByteLead_0xE0_ReturnsThree)
 {
-  auto data = bytes({0xE0, 0xA0, 0x80});  // U+0800
+  auto data{bytes({0xE0, 0xA0, 0x80})};   // U+0800
   EXPECT_EQ(fview::utf8Length(data, 0), 3U);
 }
 
 TEST(Utf8LengthTests, Valid3ByteLead_0xEF_ReturnsThree)
 {
-  auto data = bytes({0xEF, 0xBF, 0xBF});  // U+FFFF
+  auto data{bytes({0xEF, 0xBF, 0xBF})};   // U+FFFF
   EXPECT_EQ(fview::utf8Length(data, 0), 3U);
 }
 
 // Valid 4-byte leads: 0xF0–0xF4
 TEST(Utf8LengthTests, Valid4ByteLead_0xF0_ReturnsFour)
 {
-  auto data = bytes({0xF0, 0x90, 0x80, 0x80});  // U+10000
+  auto data{bytes({0xF0, 0x90, 0x80, 0x80})};   // U+10000
   EXPECT_EQ(fview::utf8Length(data, 0), 4U);
 }
 
 TEST(Utf8LengthTests, Valid4ByteLead_0xF4_ReturnsFour)
 {
-  auto data = bytes({0xF4, 0x8F, 0xBF, 0xBF});  // U+10FFFF
+  auto data{bytes({0xF4, 0x8F, 0xBF, 0xBF})};   // U+10FFFF
   EXPECT_EQ(fview::utf8Length(data, 0), 4U);
 }
 
 // Invalid out-of-range 4-byte leads — excluded by RFC 3629
 TEST(Utf8LengthTests, InvalidLead_0xF5_ReturnsOne)
 {
-  auto data = bytes({0xF5, 0x80, 0x80, 0x80});
+  auto data{bytes({0xF5, 0x80, 0x80, 0x80})};
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 TEST(Utf8LengthTests, InvalidLead_0xF7_ReturnsOne)
 {
-  auto data = bytes({0xF7, 0x80, 0x80, 0x80});
+  auto data{bytes({0xF7, 0x80, 0x80, 0x80})};
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 TEST(Utf8LengthTests, InvalidLead_0xFF_ReturnsOne)
 {
-  auto data = bytes({0xFF});
+  auto data{bytes({0xFF})};
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 // Truncation: not enough bytes remain for the sequence
 TEST(Utf8LengthTests, Truncated2ByteLead_OnlyOneByte_ReturnsOne)
 {
-  auto data = bytes({0xC3});  // é lead, no continuation
+  auto data{bytes({0xC3})};   // é lead, no continuation
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 TEST(Utf8LengthTests, Truncated3ByteLead_OnlyOneByte_ReturnsOne)
 {
-  auto data = bytes({0xE2});
+  auto data{bytes({0xE2})};
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 TEST(Utf8LengthTests, Truncated3ByteLead_OnlyTwoBytes_ReturnsOne)
 {
-  auto data = bytes({0xE2, 0x82});  // € first two bytes only
+  auto data{bytes({0xE2, 0x82})};   // € first two bytes only
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 TEST(Utf8LengthTests, Truncated4ByteLead_OnlyThreeBytes_ReturnsOne)
 {
-  auto data = bytes({0xF0, 0x9F, 0x98});  // 😀 missing last byte
+  auto data{bytes({0xF0, 0x9F, 0x98})};   // 😀 missing last byte
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);
 }
 
 // Non-zero pos
 TEST(Utf8LengthTests, NonZeroPos_ReadsCorrectLead)
 {
-  auto data = bytes({0x41, 0xC3, 0xA9});  // 'A', é
+  auto data{bytes({0x41, 0xC3, 0xA9})};   // 'A', é
   EXPECT_EQ(fview::utf8Length(data, 0), 1U);  // 'A'
   EXPECT_EQ(fview::utf8Length(data, 1), 2U);  // é lead at pos 1
 }
@@ -162,7 +162,7 @@ TEST(Utf8LengthTests, NonZeroPos_ReadsCorrectLead)
 TEST(Utf8LengthTests, NonZeroPos_TruncatedAtChunkEnd)
 {
   // 3-byte lead at pos 1, only 1 byte remaining after it
-  auto data = bytes({0x41, 0xE2, 0x82});  // 'A', first two bytes of €
+  auto data{bytes({0x41, 0xE2, 0x82})};   // 'A', first two bytes of €
   EXPECT_EQ(fview::utf8Length(data, 1), 1U);
 }
 
@@ -451,9 +451,10 @@ TEST(WordAtTests, LastCharIndexInString_IsWordChar_ReturnsFullWord)
 TEST(WordAtTests, CustomPredicate_DigitsOnly_SelectsNumberToken)
 {
   const std::wstring_view text{L"abc 123 def"};
-  auto digitInfo = [](std::wstring_view t, size_t p) -> std::pair<bool, size_t> {
-    return {::iswdigit(t[p]) != 0, 1U};
-  };
+  auto digitInfo{[](std::wstring_view text, size_t pos) -> std::pair<bool, size_t>
+  {
+    return {::iswdigit(text[pos]) != 0, 1U};
+  }};
   auto [start, end]{fview::wordAt(text, 5, digitInfo)};  // '2' in "123"
   EXPECT_EQ(start, 4U);
   EXPECT_EQ(end,   7U);
@@ -462,9 +463,10 @@ TEST(WordAtTests, CustomPredicate_DigitsOnly_SelectsNumberToken)
 TEST(WordAtTests, CustomPredicate_ClickOnNonDigit_ReturnsSingleChar)
 {
   const std::wstring_view text{L"abc 123 def"};
-  auto digitInfo = [](std::wstring_view t, size_t p) -> std::pair<bool, size_t> {
-    return {::iswdigit(t[p]) != 0, 1U};
-  };
+  auto digitInfo{[](std::wstring_view text, size_t pos) -> std::pair<bool, size_t>
+  {
+    return {::iswdigit(text[pos]) != 0, 1U};
+  }};
   auto [start, end]{fview::wordAt(text, 3, digitInfo)};  // space
   EXPECT_EQ(start, 3U);
   EXPECT_EQ(end,   4U);

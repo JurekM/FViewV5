@@ -40,7 +40,7 @@ bool ContentWindow::create(HINSTANCE hInstance, HWND hwndParent,
 
   if (!RegisterClassExW(&wc))
   {
-    DWORD error = GetLastError();
+    DWORD error{GetLastError()};
     if (error != ERROR_CLASS_ALREADY_EXISTS)
     {
       SPDLOG_ERROR("RegisterClassExW: {}", error);
@@ -84,7 +84,7 @@ LRESULT CALLBACK ContentWindow::windowProc(HWND hwnd, UINT msg, WPARAM wParam, L
 
   if (msg == WM_NCCREATE)
   {
-    CREATESTRUCT* pCreate{reinterpret_cast<CREATESTRUCT*>(lParam)};
+    const CREATESTRUCT* pCreate{reinterpret_cast<CREATESTRUCT*>(lParam)};
     pThis = static_cast<ContentWindow*>(pCreate->lpCreateParams);
     SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(pThis));
     pThis->_hwnd = hwnd;
@@ -126,8 +126,8 @@ LRESULT ContentWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 
   case WM_SIZE:
   {
-    int width = LOWORD(lParam);
-    int height = HIWORD(lParam);
+    const int width{LOWORD(lParam)};
+    const int height{HIWORD(lParam)};
     onSize(width, height);
     return 0;
   }
@@ -195,9 +195,9 @@ LRESULT ContentWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
     if (auto match{_search.onFindResult(reinterpret_cast<fview::FindOutcome*>(lParam))}; match)
     {
       _currentLineOffset = match->lineOffset;
-      const auto& ri{_scrollView.getRenderInfo()};
-      bool lineVisible{ri.topOffset <= match->lineOffset &&
-                       match->lineOffset <= ri.bottomOffset};
+      const auto& renderInfo{_scrollView.getRenderInfo()};
+      const bool lineVisible{renderInfo.topOffset <= match->lineOffset &&
+                       match->lineOffset <= renderInfo.bottomOffset};
       if (!lineVisible)
       {
         gotoOffset(match->lineOffset);
@@ -278,9 +278,9 @@ void ContentWindow::onCreate()
   _renderer.createDeviceResources(_displayStyle);
 
   // Get initial size
-  RECT rc;
-  GetClientRect(_hwnd, &rc);
-  onSize(rc.right - rc.left, rc.bottom - rc.top);
+  RECT rect;
+  GetClientRect(_hwnd, &rect);
+  onSize(rect.right - rect.left, rect.bottom - rect.top);
 }
 
 void ContentWindow::onDestroy()
@@ -344,18 +344,22 @@ void ContentWindow::horizontalScroll(VirtualScrollView::HScrollAction action, in
 
 void ContentWindow::scrollMatchIntoView(const fview::SearchMatch& match)
 {
-  const auto& ri{_scrollView.getRenderInfo()};
-  if (0 == ri.visibleColumns)
+  const auto& renderInfo{_scrollView.getRenderInfo()};
+  if (0 == renderInfo.visibleColumns)
+  {
     return;
+  }
 
   constexpr size_t CONTEXT{4};
   const size_t wStart{match.wcharStart};
   const size_t wEnd{wStart + match.wcharLength};
-  const size_t hOff{ri.horizontalOffset};
-  const size_t visible{ri.visibleColumns};
+  const size_t hOff{renderInfo.horizontalOffset};
+  const size_t visible{renderInfo.visibleColumns};
 
-  if (wStart >= hOff && wEnd <= hOff + visible)
+  if (hOff <= wStart && wEnd <= hOff + visible)
+  {
     return;  // already fully visible
+  }
 
   size_t newOff;
   if (wStart < hOff || visible <= match.wcharLength)
@@ -377,7 +381,7 @@ bool ContentWindow::onVerticalScroll(WPARAM wParam, LPARAM /*lParam*/)
 {
   SPDLOG_TRACE("ContentWindow: WM_VSCROLL");
 
-  int action{LOWORD(wParam)};
+  const int action{LOWORD(wParam)};
 
   switch (action)
   {
@@ -417,7 +421,7 @@ bool ContentWindow::onVerticalScroll(WPARAM wParam, LPARAM /*lParam*/)
     si.fMask = SIF_TRACKPOS;
     if (GetScrollInfo(_hwnd, SB_VERT, &si))
     {
-      uint64_t offset = static_cast<uint64_t>(si.nTrackPos);
+      uint64_t offset{static_cast<uint64_t>(si.nTrackPos)};
       SPDLOG_INFO("Jump: scroll bar to offset {}", offset);
       verticalScroll(VirtualScrollView::VScrollAction::Position, 0, offset);
     }
@@ -430,7 +434,7 @@ bool ContentWindow::onVerticalScroll(WPARAM wParam, LPARAM /*lParam*/)
 
 bool ContentWindow::onHorizontalScroll(WPARAM wParam, LPARAM /*lParam*/)
 {
-  int action{LOWORD(wParam)};
+  const int action{LOWORD(wParam)};
 
   switch (action)
   {
@@ -479,13 +483,13 @@ bool ContentWindow::onHorizontalScroll(WPARAM wParam, LPARAM /*lParam*/)
 
 void ContentWindow::onMouseWheel(WPARAM wParam, LPARAM /*lParam*/)
 {
-  int delta{GET_WHEEL_DELTA_WPARAM(wParam)};
+  const int delta{GET_WHEEL_DELTA_WPARAM(wParam)};
 
   if (GET_KEYSTATE_WPARAM(wParam) & MK_CONTROL)
   {
-    int clicks{delta / WHEEL_DELTA};
-    UINT cmd{static_cast<UINT>(0 < clicks ? ID_VIEW_ZOOM_IN : ID_VIEW_ZOOM_OUT)};
-    int steps{0 < clicks ? clicks : -clicks};
+    const int clicks{delta / WHEEL_DELTA};
+    const UINT cmd{static_cast<UINT>(0 < clicks ? ID_VIEW_ZOOM_IN : ID_VIEW_ZOOM_OUT)};
+    const int steps{0 < clicks ? clicks : -clicks};
     for (int i{0}; i < steps; ++i)
     {
       PostMessage(_hwndParent, WM_COMMAND, MAKEWPARAM(cmd, 0), 0);
@@ -493,7 +497,7 @@ void ContentWindow::onMouseWheel(WPARAM wParam, LPARAM /*lParam*/)
     return;
   }
 
-  int lines{(delta / WHEEL_DELTA) * _scrollLines};
+  const int lines{(delta / WHEEL_DELTA) * _scrollLines};
 
   if (lines != 0)
   {
@@ -503,8 +507,8 @@ void ContentWindow::onMouseWheel(WPARAM wParam, LPARAM /*lParam*/)
 
 void ContentWindow::onMouseHWheel(WPARAM wParam, LPARAM /*lParam*/)
 {
-  int delta{GET_WHEEL_DELTA_WPARAM(wParam)};
-  int chars{delta / WHEEL_DELTA};
+  const int delta{GET_WHEEL_DELTA_WPARAM(wParam)};
+  const int chars{delta / WHEEL_DELTA};
 
   if (chars != 0)
   {
@@ -533,7 +537,7 @@ bool ContentWindow::handleKeyDown(WPARAM wParam, LPARAM /*lParam*/)
     return true;
 
   case VK_HOME:
-    if (GetKeyState(VK_CONTROL) & 0x8000)
+    if (GetKeyState(VK_CONTROL) < 0)
     {
       verticalScroll(VirtualScrollView::VScrollAction::Top, 0, 0);
     }
@@ -544,7 +548,7 @@ bool ContentWindow::handleKeyDown(WPARAM wParam, LPARAM /*lParam*/)
     return true;
 
   case VK_END:
-    if (GetKeyState(VK_CONTROL) & 0x8000)
+    if (GetKeyState(VK_CONTROL) < 0)
     {
       verticalScroll(VirtualScrollView::VScrollAction::Bottom, 0, 0);
     }
@@ -675,8 +679,8 @@ void ContentWindow::requestData(const VirtualScrollView::MoreDataRequest& more)
     return;
   }
 
-  bool backward{more.direction == fview::ReadDirection::Backward};
-  bool backThenForward{more.direction == fview::ReadDirection::BackThenForward};
+  const bool backward{more.direction == fview::ReadDirection::Backward};
+  const bool backThenForward{more.direction == fview::ReadDirection::BackThenForward};
 
   // A positional jump (BackThenForward) whose viewport is already cached -- a Go To, a
   // thumb release or a search match within reach -- is served from the cache like any
@@ -684,7 +688,7 @@ void ContentWindow::requestData(const VirtualScrollView::MoreDataRequest& more)
   // disk, a network round trip over HTTP. Scrolling above a target the cache starts at
   // issues a normal Backward fetch, so the jump's backward context is not lost.
   // guilinux/ContentView.cpp does the same.
-  bool cacheHit{_lineCache.hasLines(more.position, more.lines, backward)};
+  const bool cacheHit{_lineCache.hasLines(more.position, more.lines, backward)};
 
   if (!_currentFilePath.empty() && !cacheHit)
   {
@@ -702,7 +706,7 @@ void ContentWindow::requestData(const VirtualScrollView::MoreDataRequest& more)
     if (!backThenForward)
     {
       auto cached{_lineCache.cacheRange()};
-      if (!backward && cached.start <= req.position && cached.next > req.position)
+      if (!backward && cached.start <= req.position && req.position < cached.next)
       {
         auto last{_lineCache.lastLine()};
         req.position = (!last.empty() && last.information.isIncomplete)
@@ -872,25 +876,29 @@ std::wstring ContentWindow::getSearchStatus() const
 
 void ContentWindow::bookmarkToggle()
 {
-  auto ri{_scrollView.getRenderInfo()};
-  uint64_t lineEnd{ri.topNextOffset ? ri.topNextOffset : ri.topOffset + 1};
-  _bookmarkStore.toggle(ri.topOffset, lineEnd);
+  auto renderInfo{_scrollView.getRenderInfo()};
+  const uint64_t lineEnd{renderInfo.topNextOffset ? renderInfo.topNextOffset : renderInfo.topOffset + 1};
+  _bookmarkStore.toggle(renderInfo.topOffset, lineEnd);
   InvalidateRect(_hwnd, nullptr, FALSE);
   PostMessage(_hwndParent, WM_USER_BOOKMARK_CHANGED, 0, 0);
 }
 
 void ContentWindow::bookmarkNext()
 {
-  auto ri{_scrollView.getRenderInfo()};
-  auto [offset, wrapped]{_bookmarkStore.next(_currentLineOffset.value_or(ri.topOffset))};
+  auto renderInfo{_scrollView.getRenderInfo()};
+  auto [offset, wrapped]{_bookmarkStore.next(_currentLineOffset.value_or(renderInfo.topOffset))};
   if (offset != UINT64_MAX)
   {
     SPDLOG_INFO("Bookmark next: offset {}{}", offset, wrapped ? " (wrapped)" : "");
     _currentLineOffset = offset;
-    if (ri.topOffset <= offset && offset <= ri.bottomOffset)
+    if (renderInfo.topOffset <= offset && offset <= renderInfo.bottomOffset)
+    {
       InvalidateRect(_hwnd, nullptr, FALSE);
+    }
     else
+    {
       gotoOffset(offset);
+    }
     // Every move says whether it wrapped: an empty message clears the last "wrapped".
     setStatusMessage(wrapped ? fview::m2w(fview::bookmarkSearchWrappedMessage()) : std::wstring{});
   }
@@ -898,16 +906,20 @@ void ContentWindow::bookmarkNext()
 
 void ContentWindow::bookmarkPrev()
 {
-  auto ri{_scrollView.getRenderInfo()};
-  auto [offset, wrapped]{_bookmarkStore.prev(_currentLineOffset.value_or(ri.topOffset))};
+  auto renderInfo{_scrollView.getRenderInfo()};
+  auto [offset, wrapped]{_bookmarkStore.prev(_currentLineOffset.value_or(renderInfo.topOffset))};
   if (offset != UINT64_MAX)
   {
     SPDLOG_INFO("Bookmark previous: offset {}{}", offset, wrapped ? " (wrapped)" : "");
     _currentLineOffset = offset;
-    if (ri.topOffset <= offset && offset <= ri.bottomOffset)
+    if (renderInfo.topOffset <= offset && offset <= renderInfo.bottomOffset)
+    {
       InvalidateRect(_hwnd, nullptr, FALSE);
+    }
     else
+    {
       gotoOffset(offset);
+    }
     // Every move says whether it wrapped: an empty message clears the last "wrapped".
     setStatusMessage(wrapped ? fview::m2w(fview::bookmarkSearchWrappedMessage()) : std::wstring{});
   }
@@ -940,8 +952,8 @@ void ContentWindow::errorNavigate(bool forward)
   // An error is navigable only while its line is cached, and moving to one must not read:
   // a read would ask for the failed range again. So the new top is one whose whole screen
   // is cached (cachedTopFor()), which the Position scroll serves from the cache.
-  const auto ri{_scrollView.getRenderInfo()};
-  const auto stop{_lineCache.nextErrorLine(_currentLineOffset.value_or(ri.topOffset), forward)};
+  const auto renderInfo{_scrollView.getRenderInfo()};
+  const auto stop{_lineCache.nextErrorLine(_currentLineOffset.value_or(renderInfo.topOffset), forward)};
   if (!stop)
   {
     return;
@@ -949,14 +961,14 @@ void ContentWindow::errorNavigate(bool forward)
   SPDLOG_INFO("Error {}: offset {}{}", forward ? "next" : "previous", stop->offset,
               stop->wrapped ? " (wrapped)" : "");
   _currentLineOffset = stop->offset;
-  if (ri.topOffset <= stop->offset && stop->offset <= ri.bottomOffset)
+  if (renderInfo.topOffset <= stop->offset && stop->offset <= renderInfo.bottomOffset)
   {
     InvalidateRect(_hwnd, nullptr, FALSE);
   }
   else
   {
     verticalScroll(VirtualScrollView::VScrollAction::Position, 0,
-                   fview::cachedTopFor(_lineCache, stop->offset, ri.linesVisible));
+                   fview::cachedTopFor(_lineCache, stop->offset, renderInfo.linesVisible));
   }
   // Every move says whether it wrapped: an empty message clears the last "wrapped".
   setStatusMessage(stop->wrapped ? fview::m2w(fview::errorSearchWrappedMessage()) : std::wstring{});
@@ -1018,16 +1030,18 @@ void ContentWindow::applySelectionEffects(const SelectionController::Effects& ef
 void ContentWindow::onLButtonDown(int x, int y, WPARAM wParam)
 {
   const DpiScale scale{DpiScale::of(_hwnd)};
-  SelectionPoint pt{_scrollView.hitTest(scale.dips(x), scale.dips(y), _displayStyle)};
+  const SelectionPoint pt{_scrollView.hitTest(scale.dips(x), scale.dips(y), _displayStyle)};
   if (pt.lineOffset == UINT64_MAX)
+  {
     return;
+  }
 
   if (wParam & MK_CONTROL)
   {
     auto it{_lineCache.find(pt.lineOffset)};
     if (it.valid())
     {
-      uint64_t lineEnd{pt.lineOffset + (*it).information.fileBytes};
+      const uint64_t lineEnd{pt.lineOffset + (*it).information.fileBytes};
       _bookmarkStore.toggle(pt.lineOffset, lineEnd);
       InvalidateRect(_hwnd, nullptr, FALSE);
       PostMessage(_hwndParent, WM_USER_BOOKMARK_CHANGED, 0, 0);
@@ -1050,7 +1064,7 @@ void ContentWindow::onMouseMove(int x, int y)
 {
   const DpiScale scale{DpiScale::of(_hwnd)};
   // A drag below the last line selects to its end
-  SelectionPoint pt{_scrollView.hitTest(scale.dips(x), scale.dips(y), _displayStyle,
+  const SelectionPoint pt{_scrollView.hitTest(scale.dips(x), scale.dips(y), _displayStyle,
                                         fview::BelowText::LastLineEnd)};
   applySelectionEffects(_selection.mouseMove(pt));
 }
@@ -1063,7 +1077,7 @@ void ContentWindow::onLButtonUp()
 void ContentWindow::onLButtonDblClk(int x, int y)
 {
   const DpiScale scale{DpiScale::of(_hwnd)};
-  SelectionPoint pt{_scrollView.hitTest(scale.dips(x), scale.dips(y), _displayStyle)};
+  const SelectionPoint pt{_scrollView.hitTest(scale.dips(x), scale.dips(y), _displayStyle)};
   applySelectionEffects(_selection.doubleClick(pt, x, y, GetTickCount(), _lineCache));
 }
 
@@ -1082,12 +1096,14 @@ void ContentWindow::copyToClipboard()
 {
   const std::wstring& text{_selection.text()};
   if (text.empty())
+  {
     return;
+  }
 
   if (OpenClipboard(_hwnd))
   {
     EmptyClipboard();
-    size_t byteCount{(text.size() + 1) * sizeof(wchar_t)};
+    const size_t byteCount{(text.size() + 1) * sizeof(wchar_t)};
     if (HGLOBAL hMem{GlobalAlloc(GMEM_MOVEABLE, byteCount)}; hMem)
     {
       if (auto* ptr{static_cast<wchar_t*>(GlobalLock(hMem))}; ptr)

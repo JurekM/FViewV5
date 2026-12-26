@@ -17,11 +17,11 @@ namespace
 // Use a unique suffix per test to avoid cross-test file conflicts.
 std::string tempFilePath(const std::string& content, const std::string& suffix = "")
 {
-  auto name = std::string("fview_se_") + suffix + ".txt";
-  auto p    = std::filesystem::temp_directory_path() / name;
-  std::ofstream f(p, std::ios::binary);
-  f << content;
-  return p.string();
+  auto name{std::string("fview_se_") + suffix + ".txt"};
+  auto path{std::filesystem::temp_directory_path() / name};
+  std::ofstream file(path, std::ios::binary);
+  file << content;
+  return path.string();
 }
 }  // namespace
 
@@ -34,6 +34,9 @@ std::string tempFilePath(const std::string& content, const std::string& suffix =
 //
 // Total: 49 bytes
 
+namespace
+{
+
 class SearchEngineTests : public ::testing::Test
 {
 protected:
@@ -41,6 +44,8 @@ protected:
   std::string _formatterName{"text"};
   fview::FormatterOptions _options{};
 };
+
+}  // namespace
 
 // 1. findNext returns the first matching line's offset.
 TEST_F(SearchEngineTests, FindNextReturnsFirstMatch)
@@ -524,6 +529,9 @@ TEST_F(SearchEngineTests, WcharOffsets_MultibyteMatch_LengthsDiffer)
 // still found, and the tally says what was skipped on the way.
 // ---------------------------------------------------------------------------
 
+namespace
+{
+
 class SearchReadErrorTests : public SearchEngineTests
 {
 protected:
@@ -538,7 +546,7 @@ protected:
     auto next{needlesAtChunk.begin()};
     while (content.size() < 6 * CHUNK)
     {
-      if (next != needlesAtChunk.end() && static_cast<double>(CHUNK) * *next <= content.size())
+      if (next != needlesAtChunk.end() && static_cast<double>(CHUNK) * *next <= static_cast<double>(content.size()))
       {
         needles.push_back(content.size());
         content += "needle here\n";
@@ -555,7 +563,7 @@ protected:
   }
 
   /// An engine whose reads fail wherever they cover one of @p faults.
-  static SearchEngine faulting(std::vector<uint64_t> faults)
+  static SearchEngine faulting(const std::vector<uint64_t>& faults)
   {
     return SearchEngine{[faults](const std::string&) -> std::unique_ptr<ChunkReader>
                         {
@@ -568,17 +576,19 @@ protected:
   uint64_t _fileSize{0};
 };
 
+}  // namespace
+
 TEST_F(SearchReadErrorTests, FindNext_MatchPastAReadError_IsFound_ErrorCounted)
 {
   const auto needles{writeFile({4.5}, "err_next")};
-  ASSERT_EQ(1u, needles.size());
+  ASSERT_EQ(1U, needles.size());
   const SearchEngine engine{faulting({3 * CHUNK / 2})};
 
   ReadErrorTally errors{};
   const auto match{engine.findNext(_path, _formatterName, _options, 0, "needle", true, {}, &errors)};
   ASSERT_TRUE(match.has_value()) << "the search must carry on past the failed read";
   EXPECT_EQ(needles.front(), match->lineOffset);
-  EXPECT_EQ(1u, errors.count);
+  EXPECT_EQ(1U, errors.count);
   EXPECT_LE(errors.first.start, 3 * CHUNK / 2);
   EXPECT_LT(3 * CHUNK / 2, errors.first.next);
 }
@@ -590,7 +600,7 @@ TEST_F(SearchReadErrorTests, FindNext_NoMatch_EveryErrorToTheEndCounted)
 
   ReadErrorTally errors{};
   EXPECT_FALSE(engine.findNext(_path, _formatterName, _options, 0, "needle", true, {}, &errors));
-  EXPECT_EQ(2u, errors.count) << "not found means the whole file was tried";
+  EXPECT_EQ(2U, errors.count) << "not found means the whole file was tried";
 }
 
 TEST_F(SearchReadErrorTests, FindNext_MatchBeforeTheError_LeavesItUnmet)
@@ -606,14 +616,14 @@ TEST_F(SearchReadErrorTests, FindNext_MatchBeforeTheError_LeavesItUnmet)
 TEST_F(SearchReadErrorTests, FindPrev_MatchBeforeAReadError_IsFound_ErrorCounted)
 {
   const auto needles{writeFile({0.5}, "err_prev")};
-  ASSERT_EQ(1u, needles.size());
+  ASSERT_EQ(1U, needles.size());
   const SearchEngine engine{faulting({7 * CHUNK / 2})};
 
   ReadErrorTally errors{};
   const auto match{engine.findPrev(_path, _formatterName, _options, _fileSize, "needle", true, {}, &errors)};
   ASSERT_TRUE(match.has_value()) << "the search must carry on back past the failed read";
   EXPECT_EQ(needles.front(), match->lineOffset);
-  EXPECT_EQ(1u, errors.count);
+  EXPECT_EQ(1U, errors.count);
   EXPECT_LE(errors.first.start, 7 * CHUNK / 2);
   EXPECT_LT(7 * CHUNK / 2, errors.first.next);
 }
@@ -621,16 +631,16 @@ TEST_F(SearchReadErrorTests, FindPrev_MatchBeforeAReadError_IsFound_ErrorCounted
 TEST_F(SearchReadErrorTests, FindAll_MatchesOnBothSidesOfAReadError_AllFound_ErrorCounted)
 {
   const auto needles{writeFile({0.5, 1.5, 4.5}, "err_all")};
-  ASSERT_EQ(3u, needles.size());
+  ASSERT_EQ(3U, needles.size());
   // Fail the read covering the middle needle: it is lost, the others are found.
   const SearchEngine engine{faulting({needles[1]})};
 
   ReadErrorTally errors{};
   const auto results{engine.findAll(_path, _formatterName, _options, "needle", true, {}, &errors)};
-  ASSERT_EQ(2u, results.size());
+  ASSERT_EQ(2U, results.size());
   EXPECT_EQ(needles[0], results[0].lineOffset);
   EXPECT_EQ(needles[2], results[1].lineOffset);
-  EXPECT_EQ(1u, errors.count);
+  EXPECT_EQ(1U, errors.count);
 }
 
 // The Find bar's percentage: each walk reports, once per
@@ -645,7 +655,7 @@ TEST_F(SearchEngineTests, Progress_ReportsTheRangeWalked_OncePerWindow)
   const std::string path{tempFilePath(content, "progress")};
   const uint64_t size{content.size()};
 
-  auto check = [](const std::vector<std::pair<uint64_t, uint64_t>>& reports, uint64_t total)
+  auto check{[](const std::vector<std::pair<uint64_t, uint64_t>>& reports, uint64_t total)
   {
     ASSERT_LE(3U, reports.size()) << "one per window, and the file is three windows";
     uint64_t last{0};
@@ -656,7 +666,7 @@ TEST_F(SearchEngineTests, Progress_ReportsTheRangeWalked_OncePerWindow)
       EXPECT_LE(done, total);
       last = done;
     }
-  };
+  }};
 
   const fview::SearchEngine engine;
   std::vector<std::pair<uint64_t, uint64_t>> reports{};

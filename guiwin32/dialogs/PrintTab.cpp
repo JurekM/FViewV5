@@ -15,7 +15,7 @@
 #include <spdlog/spdlog.h>
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
+#include <format>
 #include <cstring>
 #include <cwctype>
 #include <utility>
@@ -36,39 +36,39 @@ using El = fview::style::ElementId;
 
 // ─── Local helpers ────────────────────────────────────────────────────────────
 
-static COLORREF hexToColorRef(const std::string& hex)
+namespace
+{
+
+COLORREF hexToColorRef(const std::string& hex)
 {
   if (hex.size() == 7 && hex[0] == '#')
   {
-    const int r{std::stoi(hex.substr(1, 2), nullptr, 16)};
-    const int g{std::stoi(hex.substr(3, 2), nullptr, 16)};
-    const int b{std::stoi(hex.substr(5, 2), nullptr, 16)};
-    return RGB(r, g, b);
+    const int red{std::stoi(hex.substr(1, 2), nullptr, 16)};
+    const int green{std::stoi(hex.substr(3, 2), nullptr, 16)};
+    const int blue{std::stoi(hex.substr(5, 2), nullptr, 16)};
+    return RGB(red, green, blue);
   }
   return RGB(0, 0, 0);
 }
 
-static std::string colorRefToHex(COLORREF cr)
+std::string colorRefToHex(COLORREF cr)
 {
-  char buf[8];
-  snprintf(buf, sizeof(buf), "#%02X%02X%02X",
-           GetRValue(cr), GetGValue(cr), GetBValue(cr));
-  return buf;
+  return std::format("#{:02X}{:02X}{:02X}", GetRValue(cr), GetGValue(cr), GetBValue(cr));
 }
 
-static std::wstring makeFontPill(const fview::style::FontSpec& spec)
+std::wstring makeFontPill(const fview::style::FontSpec& spec)
 {
-  std::wstring s{fview::m2w(resolveFontFamily(spec.family)) + L", "
+  std::wstring pill{fview::m2w(resolveFontFamily(spec.family)) + L", "
     + std::to_wstring(static_cast<int>(spec.size)) + L"pt"};
-  if (spec.italic)        { s += L" italic"; }
-  if (spec.weight >= 700) { s += L" bold"; }
-  return s;
+  if (spec.italic)        { pill += L" italic"; }
+  if (700 <= spec.weight) { pill += L" bold"; }
+  return pill;
 }
 
 /// @brief The stored orientation word, as this dialog shows it.
 /// @details Lower case is the vocabulary the settings file shares with Linux, and it stays
 ///          that way on disk; sentence case is a display detail and belongs here.
-[[nodiscard]] static std::wstring sentenceCase(std::wstring text)
+[[nodiscard]] std::wstring sentenceCase(std::wstring text)
 {
   if (!text.empty())
   {
@@ -77,7 +77,7 @@ static std::wstring makeFontPill(const fview::style::FontSpec& spec)
   return text;
 }
 
-static std::wstring makePageLayoutPill(const fview::SheetLayout& print)
+std::wstring makePageLayoutPill(const fview::SheetLayout& print)
 {
   // Empty means never chosen -- the driver's own default, whatever that turns out to be at
   // print time. Saying so is the honest reading: this pill used to open on a hardcoded
@@ -90,13 +90,9 @@ static std::wstring makePageLayoutPill(const fview::SheetLayout& print)
                               ? std::wstring{L"(printer default)"}
                               : sentenceCase(fview::m2w(print.orientation))};
 
-  const fview::Margins& m{print.margins};
-  wchar_t buf[200];
-  swprintf_s(buf, L"%s, %s, left %.2f\", right %.2f\", top %.2f\", bottom %.2f\"",
-             paper.c_str(), orient.c_str(),
-             static_cast<double>(m.left),  static_cast<double>(m.right),
-             static_cast<double>(m.top),   static_cast<double>(m.bottom));
-  return buf;
+  const fview::Margins& margins{print.margins};
+  return std::format(L"{}, {}, left {:.2f}\", right {:.2f}\", top {:.2f}\", bottom {:.2f}\"",
+                     paper, orient, margins.left, margins.right, margins.top, margins.bottom);
 }
 
 /// @brief The weight this tab writes for a bold header/footer, and for a plain one.
@@ -110,7 +106,7 @@ constexpr int NORMAL_WEIGHT{400};
 ///          replaced ran COLOR_BODY..COLOR_INCOMPLETE with bookmark bolted on by name, and
 ///          adding the header/footer row would have had to notice both halves of that, in
 ///          two dispatch sites, to draw a patch at all.
-[[nodiscard]] static bool isPrintSwatch(int ctrlId)
+[[nodiscard]] bool isPrintSwatch(int ctrlId)
 {
   switch (ctrlId)
   {
@@ -127,8 +123,8 @@ constexpr int NORMAL_WEIGHT{400};
 }
 
 
-static LRESULT CALLBACK noTextChkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
-                                       UINT_PTR, DWORD_PTR)
+LRESULT CALLBACK noTextChkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
+                               UINT_PTR /*subclassId*/, DWORD_PTR /*refData*/)
 {
   switch (msg)
   {
@@ -137,9 +133,9 @@ static LRESULT CALLBACK noTextChkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
     if (GetFocus() == hwnd)
     {
       HDC hdc{GetDC(hwnd)};
-      RECT rc{};
-      GetClientRect(hwnd, &rc);
-      DrawFocusRect(hdc, &rc);
+      RECT rect{};
+      GetClientRect(hwnd, &rect);
+      DrawFocusRect(hdc, &rect);
       ReleaseDC(hwnd, hdc);
     }
     return 0;
@@ -152,6 +148,8 @@ static LRESULT CALLBACK noTextChkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
     return DefSubclassProc(hwnd, msg, wp, lp);
   }
 }
+
+}  // namespace
 
 // ─── PrintTab ─────────────────────────────────────────────────────────────────
 
@@ -210,9 +208,7 @@ void PrintTab::initControls(const fview::Settings& settings)
   }
 
   // Line spacing edit + spin
-  char spacingBuf[16];
-  snprintf(spacingBuf, sizeof(spacingBuf), "%.2f", static_cast<double>(_ink.body.lineSpacing));
-  SetDlgItemTextA(_hwnd, IDC_TPRINT_LINE_SPACING, spacingBuf);
+  SetDlgItemTextA(_hwnd, IDC_TPRINT_LINE_SPACING, std::format("{:.2f}", _ink.body.lineSpacing).c_str());
   // No UDM_SETBUDDY here, deliberately. The up-down carries UDS_AUTOBUDDY and
   // UDS_ALIGNRIGHT in the .rc, which bind it to the edit above and size it from that
   // edit at creation. Setting the buddy again re-runs the alignment and shrinks the
@@ -473,28 +469,28 @@ void PrintTab::onPlaceholderMenu(int btnCtrlId)
   // mapping. "Center section" also read as a section that centres its text, which is not
   // what {CENTER} does — it marks where the centre section begins.
   struct PlaceholderItem { UINT id; const wchar_t* token; };
-  constexpr PlaceholderItem items[]{
-    {1000, L"{LEFT}"},
-    {1001, L"{CENTER}"},
-    {1002, L"{RIGHT}"},
-    {1003, L"{filename}"},
-    {1004, L"{filepath}"},
-    {1005, L"{directory}"},
-    {1006, L"{date}"},
-    {1007, L"{time}"},
-    {1008, L"{page}"},
-    {1009, L"{pages}"},
+  constexpr PlaceholderItem ITEMS[]{
+    {.id = 1000, .token = L"{LEFT}"},
+    {.id = 1001, .token = L"{CENTER}"},
+    {.id = 1002, .token = L"{RIGHT}"},
+    {.id = 1003, .token = L"{filename}"},
+    {.id = 1004, .token = L"{filepath}"},
+    {.id = 1005, .token = L"{directory}"},
+    {.id = 1006, .token = L"{date}"},
+    {.id = 1007, .token = L"{time}"},
+    {.id = 1008, .token = L"{page}"},
+    {.id = 1009, .token = L"{pages}"},
   };
 
   HMENU hMenu{CreatePopupMenu()};
   for (int i{0}; i < 3; ++i)
   {
-    AppendMenuW(hMenu, MF_STRING, items[i].id, items[i].token);
+    AppendMenuW(hMenu, MF_STRING, ITEMS[i].id, ITEMS[i].token);
   }
   AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
   for (int i{3}; i < 10; ++i)
   {
-    AppendMenuW(hMenu, MF_STRING, items[i].id, items[i].token);
+    AppendMenuW(hMenu, MF_STRING, ITEMS[i].id, ITEMS[i].token);
   }
 
   RECT btnRc;
@@ -504,9 +500,9 @@ void PrintTab::onPlaceholderMenu(int btnCtrlId)
                                btnRc.left, btnRc.bottom, 0, _hwnd, nullptr)};
   DestroyMenu(hMenu);
 
-  if (sel < 1000 || sel > 1009) { return; }
+  if (sel < 1000 || 1009 < sel) { return; }
 
-  const std::wstring token{items[sel - 1000].token};
+  const std::wstring token{ITEMS[sel - 1000].token};
 
   // Smart insertion: if cursor is inside a {placeholder}, move insertion point
   // to just after the closing } so we don't split an existing token.
@@ -521,21 +517,21 @@ void PrintTab::onPlaceholderMenu(int btnCtrlId)
     GetWindowTextW(hEdit, text.data(), textLen + 1);
 
     // Scan leftward for { or }
-    size_t i{selStart};
-    while (0 < i)
+    size_t pos{selStart};
+    while (0 < pos)
     {
-      --i;
-      if (text[i] == L'{')
+      --pos;
+      if (text[pos] == L'{')
       {
         // Inside a placeholder — scan right for the closing }
-        const size_t close{text.find(L'}', i)};
+        const size_t close{text.find(L'}', pos)};
         if (close != std::wstring::npos)
         {
           insertPos = static_cast<DWORD>(close + 1);
         }
         break;
       }
-      if (text[i] == L'}')
+      if (text[pos] == L'}')
       {
         break;  // Already outside; insert at cursor
       }
@@ -696,17 +692,17 @@ fview::LineInformation printInformation(const fview::SampleLine& line)
 
 void PrintTab::drawPreview(DRAWITEMSTRUCT* dis)
 {
-  const RECT& rc{dis->rcItem};
+  const RECT& rect{dis->rcItem};
   HDC hdc{dis->hDC};
 
-  FillRect(hdc, &rc, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
+  FillRect(hdc, &rect, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
 
   // The panel's DPI now, not the session's: PrintElements sizes its fonts from it, and the
   // inset scales with it.
   const DpiScale panel{DpiScale::of(dis->hwndItem)};
   const int inset{panel.px(PAGE_INSET_96)};
-  const SIZE area{rc.right - rc.left - 2 * inset,
-                  rc.bottom - rc.top - 2 * inset};
+  const SIZE area{.cx = rect.right - rect.left - 2 * inset,
+                  .cy = rect.bottom - rect.top - 2 * inset};
   if (area.cx <= 0 || area.cy <= 0)
   {
     return;
@@ -753,7 +749,7 @@ void PrintTab::drawPreview(DRAWITEMSTRUCT* dis)
   // so the origin moves to where the panel's page begins — the GDI counterpart of the Qt
   // preview's translate(area.topLeft()).
   POINT savedOrigin{};
-  SetViewportOrgEx(hdc, rc.left + inset, rc.top + inset, &savedOrigin);
+  SetViewportOrgEx(hdc, rect.left + inset, rect.top + inset, &savedOrigin);
 
   // Called exactly as PrintJob calls them, unguarded: each painter already returns early
   // when its band has zero height, which is what showHeader/showFooter/showTitles resolve
@@ -774,7 +770,7 @@ void PrintTab::drawPreview(DRAWITEMSTRUCT* dis)
     }
     const fview::SampleLine& line{document.lines[i]};
     const std::wstring text{fview::m2w(line.text)};
-    const fview::FormattedLineWide wide{printInformation(line), text};
+    const fview::FormattedLineWide wide{.information = printInformation(line), .text = text};
     elements.paintBodyLine(hdc, wide, static_cast<int>(i), line.isBookmarked);
   }
 
@@ -785,7 +781,7 @@ void PrintTab::drawPreview(DRAWITEMSTRUCT* dis)
 
   // An accent marking where the sample's page sits. Without it the preview floats on the
   // dialog background with no edge, which reads as unfinished rather than as a page.
-  FrameRect(hdc, &rc, static_cast<HBRUSH>(GetStockObject(GRAY_BRUSH)));
+  FrameRect(hdc, &rect, static_cast<HBRUSH>(GetStockObject(GRAY_BRUSH)));
 }
 
 void PrintTab::collectFromControls()
@@ -800,11 +796,12 @@ void PrintTab::collectFromControls()
 
   char spacingBuf[32]{};
   GetDlgItemTextA(_hwnd, IDC_TPRINT_LINE_SPACING, spacingBuf, sizeof(spacingBuf));
-  float spacing{1.0f};
+  float spacing{1.0F};
+  // NOLINTNEXTLINE(bugprone-empty-catch): text that is not a number keeps the value
   try { spacing = std::stof(spacingBuf); } catch (...) {}
   // 0.5 like the Display tab and like Qt: a font with heavy internal leading cannot be
   // tightened otherwise.
-  _ink.body.lineSpacing = std::clamp(spacing, 0.5f, 3.0f);
+  _ink.body.lineSpacing = std::clamp(spacing, 0.5F, 3.0F);
 
   wchar_t buf[512];
   GetDlgItemTextW(_hwnd, IDC_TPRINT_HEADER_TEXT, buf, 512);
@@ -869,8 +866,6 @@ INT_PTR PrintTab::handleMessage(UINT msg, WPARAM wp, LPARAM lp)
       if (code == BN_CLICKED) { onPrintTestPage(); return TRUE; }
       break;
     case IDC_TPRINT_HEADER_PLACEHOLDERS:
-      if (code == BN_CLICKED) { onPlaceholderMenu(id); return TRUE; }
-      break;
     case IDC_TPRINT_FOOTER_PLACEHOLDERS:
       if (code == BN_CLICKED) { onPlaceholderMenu(id); return TRUE; }
       break;
@@ -890,11 +885,9 @@ INT_PTR PrintTab::handleMessage(UINT msg, WPARAM wp, LPARAM lp)
       break;
     case IDC_TPRINT_HEADER_TEXT:
     case IDC_TPRINT_FOOTER_TEXT:
-      if (code == EN_CHANGE) { collectFromControls(); updatePreview(); return TRUE; }
-      break;
+    // Line spacing had no handler at all, so the preview never reflected a spacing change
+    // either — and spacing sets the body line height, which is what linesPerPage divides by.
     case IDC_TPRINT_LINE_SPACING:
-      // Had no handler at all, so the preview never reflected a spacing change either —
-      // and spacing sets the body line height, which is what linesPerPage divides by.
       if (code == EN_CHANGE) { collectFromControls(); updatePreview(); return TRUE; }
       break;
     default:
@@ -956,17 +949,17 @@ INT_PTR PrintTab::handleMessage(UINT msg, WPARAM wp, LPARAM lp)
       auto* nm{reinterpret_cast<NMUPDOWN*>(lp)};
       char buf[32]{};
       GetDlgItemTextA(_hwnd, IDC_TPRINT_LINE_SPACING, buf, sizeof(buf));
-      float val{1.0f};
+      float val{1.0F};
+      // NOLINTNEXTLINE(bugprone-empty-catch): text that is not a number keeps the value
       try { val = std::stof(buf); } catch (...) {}
       // 0.05 steps over 0.5 to 3.0, as on the Display tab. THIS is the range the user meets:
       // the control has no UDS_SETBUDDYINT, so the text written here is the value, and the
       // 1.0 floor that used to live on this line contradicted collectFromControls()' 0.5 —
       // the tab accepted a tighter spacing typed in but refused to spin down to it.
-      val += (0 < nm->iDelta ? 0.05f : -0.05f);
-      val = std::clamp(val, 0.5f, 3.0f);
-      val = std::round(val * 100.0f) / 100.0f;  // avoid float drift (1.2 + 0.05 = 1.2500001)
-      snprintf(buf, sizeof(buf), "%.2f", static_cast<double>(val));
-      SetDlgItemTextA(_hwnd, IDC_TPRINT_LINE_SPACING, buf);
+      val += (0 < nm->iDelta ? 0.05F : -0.05F);
+      val = std::clamp(val, 0.5F, 3.0F);
+      val = std::round(val * 100.0F) / 100.0F;  // avoid float drift (1.2 + 0.05 = 1.2500001)
+      SetDlgItemTextA(_hwnd, IDC_TPRINT_LINE_SPACING, std::format("{:.2f}", val).c_str());
       collectFromControls();
       updatePreview();
       return TRUE;

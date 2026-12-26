@@ -22,7 +22,7 @@ namespace
 /// one plain row could not give every state. More plain rows close each table, so a preview fills its panel with what a page mostly is.
 struct RowSpec
 {
-  const char* description;
+  const char* description{nullptr};
   bool error{false};
   bool incomplete{false};
   bool bookmark{false};
@@ -82,9 +82,9 @@ constexpr const char* HEADER{"Text    Back    Description"};
 [[nodiscard]] style::StateSet displayStates(const RowSpec& row)
 {
   style::StateSet states{};
-  const auto set{[&states](bool on, style::ElementId element)
+  const auto set{[&states](bool enabled, style::ElementId element)
                  {
-                   if (on)
+                   if (enabled)
                    {
                      states.set(static_cast<size_t>(element));
                    }
@@ -159,9 +159,11 @@ const PlaceholderValues& sampleValues()
   // The date is deliberately, unmistakably historical: a plausible-looking recent date reads
   // as real and makes the reader wonder why it is wrong. This one
   // nobody mistakes for their clock.
-  static const PlaceholderValues values{"/var/log/parking-status.txt", "parking-status.txt", "/var/log",
-                                        "1969-07-20", "20:17", 42, 128};
-  return values;
+  static const PlaceholderValues VALUES{.filePath = "/var/log/parking-status.txt",
+                                        .fileName = "parking-status.txt", .directory = "/var/log",
+                                        .date = "1969-07-20", .time = "20:17", .page = 42,
+                                        .totalPages = 128};
+  return VALUES;
 }
 
 std::vector<SampleLineOffsets> sampleLineOffsets(const SampleDocument& document)
@@ -176,7 +178,7 @@ std::vector<SampleLineOffsets> sampleLineOffsets(const SampleDocument& document)
     // only has to be self-consistent: nothing reads these bytes, but the renderer compares
     // offsets, and lines that all began at 0 would be indistinguishable to it.
     const uint64_t span{static_cast<uint64_t>(line.text.size()) + 1};
-    offsets.push_back(SampleLineOffsets{cursor, cursor + span});
+    offsets.push_back(SampleLineOffsets{.fileOffset = cursor, .nextOffset = cursor + span});
     cursor += span;
   }
   return offsets;

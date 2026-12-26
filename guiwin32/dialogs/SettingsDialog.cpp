@@ -60,14 +60,14 @@ void SettingsDialog::onInitDialog(HWND hwnd)
   // Center on parent
   if (HWND parent{GetParent(hwnd)})
   {
-    RECT pr, dr;
-    GetWindowRect(parent, &pr);
-    GetWindowRect(hwnd, &dr);
-    const int w{dr.right - dr.left};
-    const int h{dr.bottom - dr.top};
+    RECT parentRect, dialogRect;
+    GetWindowRect(parent, &parentRect);
+    GetWindowRect(hwnd, &dialogRect);
+    const int width{dialogRect.right - dialogRect.left};
+    const int height{dialogRect.bottom - dialogRect.top};
     SetWindowPos(hwnd, nullptr,
-                 pr.left + (pr.right - pr.left - w) / 2,
-                 pr.top  + (pr.bottom - pr.top  - h) / 2,
+                 parentRect.left + (parentRect.right - parentRect.left - width) / 2,
+                 parentRect.top  + (parentRect.bottom - parentRect.top  - height) / 2,
                  0, 0, SWP_NOSIZE | SWP_NOZORDER);
   }
 
@@ -141,7 +141,7 @@ void SettingsDialog::initTabs()
 void SettingsDialog::switchTab(int index)
 {
   // Hide all pages
-  auto hideIfValid = [](HWND h) { if (h) { ShowWindow(h, SW_HIDE); } };
+  auto hideIfValid{[](HWND window) { if (window) { ShowWindow(window, SW_HIDE); } }};
   hideIfValid(_displayTab    ? _displayTab->getHwnd()    : nullptr);
   hideIfValid(_printTab      ? _printTab->getHwnd()      : nullptr);
   hideIfValid(_formattingTab ? _formattingTab->getHwnd() : nullptr);
@@ -160,12 +160,12 @@ void SettingsDialog::switchTab(int index)
   if (!pageToShow) { return; }
 
   TabCtrl_SetCurSel(_tabControl, index);
-  RECT rc;
-  GetClientRect(_tabControl, &rc);
-  TabCtrl_AdjustRect(_tabControl, FALSE, &rc);
-  MapWindowPoints(_tabControl, _hwnd, reinterpret_cast<POINT*>(&rc), 2);
-  SetWindowPos(pageToShow, nullptr, rc.left, rc.top,
-               rc.right - rc.left, rc.bottom - rc.top, SWP_NOZORDER);
+  RECT rect;
+  GetClientRect(_tabControl, &rect);
+  TabCtrl_AdjustRect(_tabControl, FALSE, &rect);
+  MapWindowPoints(_tabControl, _hwnd, reinterpret_cast<POINT*>(&rect), 2);
+  SetWindowPos(pageToShow, nullptr, rect.left, rect.top,
+               rect.right - rect.left, rect.bottom - rect.top, SWP_NOZORDER);
   ShowWindow(pageToShow, SW_SHOW);
 }
 

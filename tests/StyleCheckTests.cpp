@@ -26,15 +26,15 @@ constexpr RgbColor MID_GREY{.red = 128, .green = 128, .blue = 128};
 /// every foreground equal to the ink a text strength of 0 changes nothing.
 struct SchemeValues
 {
-  const char* ink;
-  const char* paper;
-  const char* current;
-  const char* bookmark;
-  const char* match;
-  const char* active;
-  const char* error;
-  const char* incompleteInk;
-  const char* title;
+  const char* ink{nullptr};
+  const char* paper{nullptr};
+  const char* current{nullptr};
+  const char* bookmark{nullptr};
+  const char* match{nullptr};
+  const char* active{nullptr};
+  const char* error{nullptr};
+  const char* incompleteInk{nullptr};
+  const char* title{nullptr};
 };
 
 Surface handMade(const SchemeValues& values)
@@ -65,14 +65,18 @@ Surface handMade(const SchemeValues& values)
 
 Surface cool()
 {
-  return handMade({"#24292F", "#FFFFFF", "#3D8BD9", "#C2F0C2", "#F9EE8F", "#E69F00", "#FFD9D2",
-                   "#656D76", "#E6E1F0"});
+  return handMade({.ink = "#24292F", .paper = "#FFFFFF", .current = "#3D8BD9",
+                   .bookmark = "#C2F0C2", .match = "#F9EE8F", .active = "#E69F00",
+                   .error = "#FFD9D2",
+                   .incompleteInk = "#656D76", .title = "#E6E1F0"});
 }
 
 Surface warm()
 {
-  return handMade({"#3B2F2A", "#FFFBF2", "#D9772B", "#CFE6B0", "#EEF08A", "#E58A3A", "#F7C9C3",
-                   "#6B5B4F", "#E9DDF0"});
+  return handMade({.ink = "#3B2F2A", .paper = "#FFFBF2", .current = "#D9772B",
+                   .bookmark = "#CFE6B0", .match = "#EEF08A", .active = "#E58A3A",
+                   .error = "#F7C9C3",
+                   .incompleteInk = "#6B5B4F", .title = "#E9DDF0"});
 }
 
 std::vector<std::string> describePairs(const std::vector<PairFinding>& findings)
@@ -153,8 +157,8 @@ TEST(StyleCheckTests, RedAndGreenConvergeForADeuteranope)
 {
   // The defining property of the simulation: a pair far apart in normal vision lands close
   // together without green cones.
-  const RgbColor red{200, 60, 40};
-  const RgbColor green{90, 140, 40};
+  const RgbColor red{.red = 200, .green = 60, .blue = 40};
+  const RgbColor green{.red = 90, .green = 140, .blue = 40};
   EXPECT_LT(deltaE(simulateVision(red, Vision::Deuteranopia), simulateVision(green, Vision::Deuteranopia)),
             deltaE(red, green) / 2.0F);
 }
@@ -380,6 +384,7 @@ TEST(StyleCheckTests, ReportForASettingsFile)
   {
     path = value;
   }
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): _dupenv_s allocates with malloc
   free(value);
 #else
   if (const char* value{std::getenv("FVIEW_SCHEME_FILE")}; value != nullptr)

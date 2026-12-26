@@ -11,14 +11,14 @@ namespace
 /// in the arithmetic changes a visible number rather than rounding away.
 PageMetrics baseMetrics()
 {
-  PageMetrics m{};
-  m.printWidthPx      = 4800;
-  m.printHeightPx     = 6000;
-  m.bodyLineHeightPx  = 100;
-  m.headerLineHeightPx = 120;
-  m.charWidthPx       = 48;
-  m.spacingPx         = 40;
-  return m;
+  PageMetrics metrics{};
+  metrics.printWidthPx      = 4800;
+  metrics.printHeightPx     = 6000;
+  metrics.bodyLineHeightPx  = 100;
+  metrics.headerLineHeightPx = 120;
+  metrics.charWidthPx       = 48;
+  metrics.spacingPx         = 40;
+  return metrics;
 }
 
 SheetLayout bareSettings()
@@ -103,13 +103,13 @@ TEST(PrintLayoutTests, TitlesEnabledButNoneDefined_AddsNothing)
 // Guards against a divide-by-zero if a font ever reports nothing usable.
 TEST(PrintLayoutTests, ZeroMetrics_ProduceZeroCountsRatherThanCrashing)
 {
-  PageMetrics m{};
-  m.printWidthPx  = 4800;
-  m.printHeightPx = 6000;
+  PageMetrics metrics{};
+  metrics.printWidthPx  = 4800;
+  metrics.printHeightPx = 6000;
   // bodyLineHeightPx and charWidthPx deliberately left at their zero/one defaults
-  m.charWidthPx = 0;
+  metrics.charWidthPx = 0;
 
-  const PageLayout layout{computePageLayout(m, bareSettings(), 0)};
+  const PageLayout layout{computePageLayout(metrics, bareSettings(), 0)};
 
   EXPECT_EQ(0, layout.linesPerPage);
   EXPECT_EQ(0, layout.charsPerLine);

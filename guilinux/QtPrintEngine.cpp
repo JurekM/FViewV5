@@ -88,11 +88,13 @@ void QtPrintEngine::resolveMetrics(const QPaintDevice& device, QSize areaPx, int
   _metrics.printHeightPx = areaPx.height();
   // lineSpacing() is Qt's equivalent of GDI's tmHeight + tmExternalLeading.
   _metrics.bodyLineHeightPx = static_cast<int>(
+    // NOLINTNEXTLINE(bugprone-incorrect-roundings): a length, never negative
     static_cast<float>(bodyMetrics.lineSpacing()) * _ink.body.lineSpacing + 0.5F);
   _metrics.headerLineHeightPx = headerMetrics.lineSpacing();
   _metrics.charWidthPx = 0 < bodyMetrics.averageCharWidth()
                            ? bodyMetrics.averageCharWidth() : 1;
   _metrics.spacingPx = static_cast<int>(
+    // NOLINTNEXTLINE(bugprone-incorrect-roundings): a length, never negative
     FURNITURE_GAP_POINTS * static_cast<float>(dpi) / 72.0F + 0.5F);
 
   // Weight of the header and footer separator rules and the print-area outline:
